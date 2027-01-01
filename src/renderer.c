@@ -524,10 +524,7 @@ static void draw_player_view(
         draw_menu_ui(gs, settings_open, cursor_x, cursor_y,
                      viewport_left, viewport_width, (float)gs->Height,
                      sensitivity, cheats_enabled);
-    if (menu_open)
-        draw_menu_ui(gs, settings_open, menu_cursor_x, menu_cursor_y,
-                     viewport_left, viewport_width, (float)gs->Height,
-                     camera_sensitivity);
+
     if (name_editing)
         draw_name_entry_ui(gs, draft_name, selected_char,
                            viewport_left, viewport_width, (float)gs->Height);
