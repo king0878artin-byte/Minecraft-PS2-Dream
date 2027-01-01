@@ -1,0 +1,27 @@
+#ifndef DREAM_WORLD_H
+#define DREAM_WORLD_H
+
+#include <tamtypes.h>
+
+#define CHUNK_SIZE_X 16
+#define CHUNK_SIZE_Y 32
+#define CHUNK_SIZE_Z 16
+#define CHUNK_VOLUME (CHUNK_SIZE_X * CHUNK_SIZE_Y * CHUNK_SIZE_Z)
+
+enum BlockId {
+    BLOCK_AIR = 0,
+    BLOCK_GRASS = 1,
+    BLOCK_DIRT = 2,
+    BLOCK_STONE = 3
+};
+
+typedef struct {
+    s32 chunk_x;
+    s32 chunk_z;
+    u8 blocks[CHUNK_VOLUME];
+} Chunk;
+
+void chunk_generate(Chunk *chunk, s32 chunk_x, s32 chunk_z);
+u8 chunk_get_block(const Chunk *chunk, int x, int y, int z);
+
+#endif
