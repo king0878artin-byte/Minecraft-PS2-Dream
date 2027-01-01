@@ -6,6 +6,7 @@
 
 typedef struct {
     int target_east_face_seen;
+    int front_face_seen;
 } FaceProbe;
 
 static void probe_face(const VoxelFace *face, void *user_data)
@@ -13,6 +14,8 @@ static void probe_face(const VoxelFace *face, void *user_data)
     FaceProbe *probe = (FaceProbe *)user_data;
     if (face->x == 15 && face->y == 20 && face->z == 8 &&
         face->direction == 2) probe->target_east_face_seen = 1;
+    if (face->x == 12 && face->y == 20 && face->z == 8 &&
+        face->direction == 3) probe->front_face_seen = 1;
 }
 
 static void test_chunk_boundary_face_culling(void)
@@ -118,11 +121,14 @@ static void test_directional_block_targeting(void)
     World world;
     Player player;
     s32 tx, tz;
-    int ty;
+    int ty, clear_y;
     world_init(&world, 0, 0);
     player_init(&player, &world, 8, 8);
     player_move(&player, &world, 0, -1);
     assert(player.facing == 0);
+    /* Remove the higher natural terrain in front so this test has one target. */
+    for (clear_y = player.ground_y; clear_y < CHUNK_SIZE_Y; ++clear_y)
+        assert(world_set_block(&world, 8, clear_y, 6, BLOCK_AIR));
     assert(world_set_block(&world, 8, player.ground_y, 6, BLOCK_STONE));
     assert(player_get_target(&player, &world, &tx, &ty, &tz));
     assert(tx == 8 && ty == player.ground_y && tz == 6);
@@ -130,6 +136,36 @@ static void test_directional_block_targeting(void)
     assert(world_get_block(&world, 8, ty, 6) == BLOCK_AIR);
 }
 
+
+
+static void test_view_cone_culling(void)
+{
+    World world;
+    VoxelView view;
+    FaceProbe probe;
+    const Chunk *chunk;
+
+    world_init(&world, 0, 0);
+    assert(world_set_block(&world, 12, 20, 8, BLOCK_STONE));
+    assert(world_set_block(&world, 4, 20, 8, BLOCK_STONE));
+    chunk = world_find_chunk_const(&world, 0, 0);
+    assert(chunk != 0);
+
+    view.x = 8.5f;
+    view.y = 20.5f;
+    view.z = 8.5f;
+    view.forward_x = 1.0f;
+    view.forward_y = 0.0f;
+    view.forward_z = 0.0f;
+    view.max_distance = 6.0f;
+    view.cos_half_fov = 0.2f;
+    view.occlusion_culling = 0;
+    probe.target_east_face_seen = 0;
+    probe.front_face_seen = 0;
+
+    world_build_visible_faces_view(&world, chunk, &view, probe_face, &probe);
+    assert(probe.front_face_seen == 1);
+}
 
 static void test_wall_occlusion_ray(void)
 {
@@ -186,6 +222,7 @@ int main(void)
     test_streaming_cache();
     test_player_jump_and_gravity();
     test_directional_block_targeting();
+    test_view_cone_culling();
     test_wall_occlusion_ray();
     test_inventory_and_player();
     puts("World, streaming, inventory, physics, targeting and occlusion tests passed.");
