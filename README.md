@@ -43,7 +43,7 @@ The active world is a bounded 5 × 5 chunk window, not an infinitely stored worl
 - L2 / R2: select the previous / next hotbar slot.
 - Triangle: open or close the inventory.
 - While inventory is open, D-pad moves that player's inventory cursor; the other player keeps playing.
-- Cross: swap the cursor slot with the selected hotbar slot.
+- Cross: add the highlighted character in the name editor, or swap inventory slots while inventory is open.\n- Square: delete the last character while editing a name.\n- R3: activate the selected inventory slot swap; right stick moves the inventory selection cursor.
 - Select: toggle Survival / Creative.
 - Start (player 1): invite controller 2 into the current map; Start in the name editor confirms the profile.
 
@@ -53,7 +53,7 @@ The active world is a bounded 5 × 5 chunk window, not an infinitely stored worl
 - gsKit and dmaKit installed under `$(PS2DEV)/gsKit`.
 - `PS2SDK` and `PS2DEV` environment variables set.
 
-The Makefile adds the gsKit include and library paths and links `-lgskit -ldmakit -ldebug -lpad -lmc -lfileio -lm`.
+The Makefile adds the gsKit include and library paths and links `-lgskit -ldmakit -ldebug -lpad -lmc -lm`.
 
 Build from the repository root:
 
