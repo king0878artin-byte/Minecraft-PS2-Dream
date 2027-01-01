@@ -76,8 +76,8 @@ int main(int argc, char *argv[])
                     else if (pressed & PAD_UP) player_move(&player, &game_world, 0, -1);
                     else if (pressed & PAD_DOWN) player_move(&player, &game_world, 0, 1);
                     if (pressed & PAD_CIRCLE) player_jump(&player);
-                    if (pressed & PAD_L1) player_break_block(&player, &game_world);
-                    if (pressed & PAD_R1) player_place_selected(&player, &game_world, creative);
+                    if (pressed & PAD_L1) player_break_target(&player, &game_world);
+                    if (pressed & PAD_R1) player_place_target(&player, &game_world, creative);
                 }
 
                 if (pressed & PAD_SELECT) creative = !creative;
