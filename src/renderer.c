@@ -180,6 +180,77 @@ static void draw_digit(GSGLOBAL *gs, int digit, float x, float y)
     }
 }
 
+
+static void draw_small_char(GSGLOBAL *gs, char ch, float x, float y, u64 color)
+{
+    static const u8 glyphs[36][5] = {
+        {2,5,7,5,5},{6,5,6,5,6},{3,4,4,4,3},{6,5,5,5,6},
+        {7,4,6,4,7},{7,4,6,4,4},{3,4,5,5,3},{5,5,7,5,5},
+        {7,2,2,2,7},{1,1,1,5,2},{5,5,6,5,5},{4,4,4,4,7},
+        {5,7,7,5,5},{5,7,7,7,5},{2,5,5,5,2},{6,5,6,4,4},
+        {2,5,5,3,1},{6,5,6,5,5},{3,4,2,1,6},{7,2,2,2,2},
+        {5,5,5,5,7},{5,5,5,5,2},{5,5,7,7,5},{5,5,2,5,5},
+        {5,5,2,2,2},{7,1,2,4,7},
+        {2,5,5,5,2},{2,3,2,2,7},{6,1,2,4,7},{6,1,2,1,6},
+        {5,5,7,1,1},{7,4,6,1,6},{3,4,6,5,2},{7,1,2,2,2},
+        {2,5,2,5,2},{2,5,3,1,6}
+    };
+    int index, row, col;
+    if (ch >= 'A' && ch <= 'Z') index = ch - 'A';
+    else if (ch >= '0' && ch <= '9') index = 26 + ch - '0';
+    else return;
+    for (row = 0; row < 5; ++row)
+        for (col = 0; col < 3; ++col)
+            if (glyphs[index][row] & (1U << (2 - col)))
+                ui_rect(gs, x + (float)col * 2.0f,
+                        y + (float)row * 2.0f, 1.5f, 1.5f, color);
+}
+
+static void draw_name_entry_ui(
+    GSGLOBAL *gs, const char *draft, int selected,
+    float viewport_left, float viewport_width, float viewport_height)
+{
+    const float cell = 19.0f;
+    const float grid_width = cell * 6.0f;
+    const float panel_width = grid_width + 18.0f;
+    const float panel_height = 145.0f;
+    const float x = viewport_left + (viewport_width - panel_width) * 0.5f;
+    const float y = (viewport_height - panel_height) * 0.5f;
+    const u64 white = GS_SETREG_RGBAQ(245, 245, 245, 0x80, 0);
+    const u64 muted = GS_SETREG_RGBAQ(145, 155, 170, 0x80, 0);
+    int i;
+    ui_rect(gs, x, y, panel_width, panel_height,
+            GS_SETREG_RGBAQ(20, 25, 34, 0x80, 0));
+    /* "NAME" title */
+    draw_small_char(gs,'N',x+9,y+8,white);
+    draw_small_char(gs,'A',x+17,y+8,white);
+    draw_small_char(gs,'M',x+25,y+8,white);
+    draw_small_char(gs,'E',x+33,y+8,white);
+    ui_rect(gs,x+9,y+24,panel_width-18,1,muted);
+    for (i = 0; i < PROFILE_NAME_LENGTH; ++i) {
+        char ch = draft[i];
+        if (!ch) break;
+        draw_small_char(gs,ch,x+10+(float)i*7.0f,y+30,white);
+    }
+    ui_rect(gs,x+9,y+43,panel_width-18,1,muted);
+    for (i = 0; i < 36; ++i) {
+        int row = i / 6, col = i % 6;
+        float sx = x + 9.0f + (float)col * cell;
+        float sy = y + 51.0f + (float)row * 14.0f;
+        if (i == selected)
+            ui_rect(gs,sx-2,sy-2,cell-1,13,
+                    GS_SETREG_RGBAQ(188,145,45,0x80,0));
+        draw_small_char(gs,
+            i < 26 ? (char)('A'+i) : (char)('0'+i-26),
+            sx+4,sy,white);
+    }
+    draw_small_char(gs,'X',x+10,y+137,muted);
+    draw_small_char(gs,'S',x+22,y+137,muted);
+    draw_small_char(gs,'A',x+30,y+137,muted);
+    draw_small_char(gs,'V',x+38,y+137,muted);
+    draw_small_char(gs,'E',x+46,y+137,muted);
+}
+
 static void draw_stack_count(GSGLOBAL *gs, int count, float x, float y)
 {
     if (count <= 0) return;
@@ -264,7 +335,10 @@ static void draw_player_view(
     const Player *player,
     int inventory_open,
     float viewport_left,
-    float viewport_width)
+    float viewport_width,
+    const char *draft_name,
+    int name_editing,
+    int selected_char)
 {
     RenderContext ctx;
     VoxelView view;
@@ -308,6 +382,9 @@ static void draw_player_view(
     draw_crosshair(gs, ctx.center_x, ctx.center_y);
     draw_inventory_ui(gs, player, inventory_open,
                       viewport_left, viewport_width, (float)gs->Height);
+    if (name_editing)
+        draw_name_entry_ui(gs, draft_name, selected_char,
+                           viewport_left, viewport_width, (float)gs->Height);
     gsKit_set_test(gs, GS_ZTEST_ON);
 }
 
@@ -345,6 +422,9 @@ void voxel_renderer_draw(
     const Player players[2],
     const int creative[2],
     const int inventory_open[2],
+    const char draft_names[2][PROFILE_NAME_LENGTH + 1],
+    const int name_editing[2],
+    const int selected_chars[2],
     int player_count)
 {
     float half_width;
@@ -361,7 +441,8 @@ void voxel_renderer_draw(
         float left = (float)i * half_width;
         (void)creative[i];
         draw_player_view(gs, world, &players[i], inventory_open[i],
-                         left, half_width);
+                         left, half_width, draft_names[i],
+                         name_editing[i], selected_chars[i]);
     }
 
     if (player_count == 2) {
