@@ -1,5 +1,9 @@
 #include "player.h"
 
+#define PLAYER_JUMP_SPEED 6.5f
+#define PLAYER_GRAVITY 18.0f
+#define PLAYER_MAX_STEP_SECONDS 0.05f
+
 static int find_ground(const World *world, s32 x, s32 z)
 {
     return world_find_top_block(world, x, z);
@@ -10,6 +14,9 @@ void player_reset_position(Player *player, const World *world, s32 x, s32 z)
     player->x = x;
     player->z = z;
     player->ground_y = find_ground(world, x, z);
+    player->y = (float)(player->ground_y + 1);
+    player->vertical_velocity = 0.0f;
+    player->grounded = 1;
 }
 
 void player_init(Player *player, const World *world, s32 x, s32 z)
@@ -33,6 +40,42 @@ void player_move(Player *player, const World *world, int dx, int dz)
     player->x = next_x;
     player->z = next_z;
     player->ground_y = next_ground;
+    if (player->grounded) player->y = (float)(next_ground + 1);
+}
+
+void player_jump(Player *player)
+{
+    if (!player->grounded) return;
+    player->vertical_velocity = PLAYER_JUMP_SPEED;
+    player->grounded = 0;
+}
+
+void player_update_physics(Player *player, float delta_seconds)
+{
+    float next_y;
+    float floor_y;
+
+    if (delta_seconds <= 0.0f) return;
+    if (delta_seconds > PLAYER_MAX_STEP_SECONDS)
+        delta_seconds = PLAYER_MAX_STEP_SECONDS;
+
+    if (player->grounded) {
+        player->y = (float)(player->ground_y + 1);
+        player->vertical_velocity = 0.0f;
+        return;
+    }
+
+    player->vertical_velocity -= PLAYER_GRAVITY * delta_seconds;
+    next_y = player->y + player->vertical_velocity * delta_seconds;
+    floor_y = (float)(player->ground_y + 1);
+
+    if (next_y <= floor_y) {
+        player->y = floor_y;
+        player->vertical_velocity = 0.0f;
+        player->grounded = 1;
+    } else {
+        player->y = next_y;
+    }
 }
 
 void player_select_hotbar(Player *player, int direction)
@@ -102,6 +145,7 @@ int player_break_block(Player *player, World *world)
     if (!player_add_item(player, block, 1)) return 0;
     if (!world_set_block(world, player->x, y, player->z, BLOCK_AIR)) return 0;
     player->ground_y = world_find_top_block(world, player->x, player->z);
+    if (player->grounded) player->y = (float)(player->ground_y + 1);
     return 1;
 }
 
@@ -121,5 +165,6 @@ int player_place_selected(Player *player, World *world, int creative)
         if (slot->count == 0) slot->item = BLOCK_AIR;
     }
     player->ground_y = y;
+    if (player->grounded) player->y = (float)(y + 1);
     return 1;
 }
