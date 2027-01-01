@@ -4,22 +4,26 @@ An original voxel sandbox project targeting real PlayStation 2 hardware. This is
 
 ## Current implementation
 
-**Milestone 1 – voxel terrain core**
+**Milestone 2 – first Graphics Synthesizer scene**
 
-- PS2SDK homebrew project structure and ELF build target.
-- DualShock 2 polling through PS2SDK `libpad`.
-- One deterministic procedural terrain chunk (16 × 32 × 16).
-- Compact one-byte block IDs: air, grass, dirt, and stone.
-- Visible-face extraction: faces touching air are emitted through a callback.
-- No dynamic allocation is required by the chunk generator or face traversal.
+- PS2SDK homebrew project and ELF build target.
+- DualShock 2 polling through `libpad`.
+- Deterministic procedural terrain chunk (16 × 32 × 16).
+- One-byte block IDs: air, grass, dirt, and stone.
+- Visible-face extraction that omits faces between solid blocks.
+- gsKit Graphics Synthesizer initialization and GIF DMA setup.
+- Isometric projection of visible block faces as colored quads.
+- D-pad pans the scene; Start resets the view offset.
 
-The current program generates and measures one chunk, then displays controller input. It does **not** yet render the terrain as 3D graphics.
+The current renderer draws a single generated chunk with flat original colors. It is a graphics milestone, not yet a full first-person game: there is no perspective camera, texture atlas, player collision, block editing, or multi-chunk streaming.
 
 ## Build requirements
 
-- A configured PS2SDK installation.
-- The PS2SDK EE compiler and libraries.
-- `PS2SDK` environment variable set to the SDK directory.
+- A configured PS2SDK / PS2Toolchain installation.
+- gsKit and dmaKit installed under `$(PS2DEV)/gsKit`.
+- `PS2SDK` and `PS2DEV` environment variables set.
+
+The Makefile adds the gsKit include and library paths and links `-lgskit -ldmakit`.
 
 Build from the repository root:
 
@@ -29,11 +33,21 @@ make
 
 Expected output: `build/MinecraftPS2Dream.elf`.
 
-This build has not yet been verified against a local PS2SDK toolchain or on a physical console. SDK versions and environment setup can affect the sample make rules.
+This repository update has not been compiled against a local PS2SDK/gsKit installation or tested on a physical console. Build compatibility must be confirmed with the exact installed toolchain.
 
-## Current controls
+## Controls
 
-The current screen reports DualShock 2 button states. Gameplay movement and block interaction are not implemented yet.
+- D-pad: pan the isometric terrain view.
+- Start: reset the view offset.
+
+## Rendering notes
+
+- The Graphics Synthesizer is initialized through gsKit.
+- The GIF DMA channel is initialized through dmaKit.
+- Visible block faces are projected on the CPU and submitted as GS quads.
+- The initial view draws top faces and two side directions to create an isometric scene.
+- Colors are generated in code; no proprietary Minecraft textures are used.
+- The first renderer is intentionally small and bounded to one chunk.
 
 ## Terrain design
 
@@ -41,14 +55,14 @@ The current screen reports DualShock 2 button states. Gameplay movement and bloc
 - Block storage: 8,192 bytes per chunk.
 - Terrain height is deterministic from world coordinates.
 - Face extraction omits faces between two solid blocks.
-- Out-of-chunk reads currently return air. A future chunk manager must supply neighboring chunk data to avoid temporary boundary faces between loaded chunks.
+- Out-of-chunk reads currently return air. A future chunk manager must provide neighboring chunk data to avoid temporary boundary faces between loaded chunks.
 
 ## Roadmap
 
 1. [x] Project foundation and controller polling.
 2. [x] Deterministic chunk generation and visible-face extraction.
-3. [ ] Graphics initialization and a textured 3D test scene.
-4. [ ] Camera and player movement.
+3. [x] Graphics initialization and an isometric colored voxel scene.
+4. [ ] Perspective camera and player movement.
 5. [ ] Neighbor-aware chunk streaming with a strict memory budget.
 6. [ ] Block selection, placement, and removal.
 7. [ ] Original texture atlas, lighting, and basic world ambience.
@@ -62,12 +76,14 @@ The PS2 has 32 MB of main RAM and 4 MB of embedded graphics memory. The intended
 ## Project layout
 
 ```text
-src/main.c   PS2 entry point, terrain smoke test, and controller polling
-src/world.h  Chunk and block definitions
-src/world.c  Deterministic procedural chunk generation
-src/mesh.h   Visible-face interface
-src/mesh.c   Neighbor checks and visible-face extraction
-Makefile     PS2SDK build rules
+src/main.c       PS2 entry point, chunk generation, and controller input
+src/world.h      Chunk and block definitions
+src/world.c      Deterministic procedural chunk generation
+src/mesh.h       Visible-face interface
+src/mesh.c       Neighbor checks and visible-face extraction
+src/renderer.h   gsKit renderer interface
+src/renderer.c   GS initialization and isometric voxel drawing
+Makefile         PS2SDK + gsKit build rules
 ```
 
 ## Assets and licensing
