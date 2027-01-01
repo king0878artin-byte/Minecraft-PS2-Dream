@@ -109,7 +109,7 @@ int map_storage_init(void)
 
 int map_storage_is_ready(void)
 {
-    return storage_ready;
+    return storage_ready && active_slot >= 0;
 }
 
 int map_storage_world_exists(int slot)
