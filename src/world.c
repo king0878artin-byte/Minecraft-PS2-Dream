@@ -354,6 +354,11 @@ int world_update_center(World *world, s32 center_x, s32 center_z)
     return changed;
 }
 
+void world_rebuild_visibility(World *world)
+{
+    if (world) rebuild_all_face_masks(world);
+}
+
 void world_init(World *world, s32 center_chunk_x, s32 center_chunk_z)
 {
     int i;
