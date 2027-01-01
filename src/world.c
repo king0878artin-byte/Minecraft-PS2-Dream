@@ -202,8 +202,8 @@ int world_update_center(World *world, s32 center_x, s32 center_z)
     if (world->initialized && world->center_chunk_x == center_x &&
         world->center_chunk_z == center_z) return 0;
 
-    for (dz = -1; dz <= 1; ++dz) {
-        for (dx = -1; dx <= 1; ++dx) {
+    for (dz = -WORLD_CACHE_RADIUS; dz <= WORLD_CACHE_RADIUS; ++dz) {
+        for (dx = -WORLD_CACHE_RADIUS; dx <= WORLD_CACHE_RADIUS; ++dx) {
             s32 wanted_x = center_x + dx;
             s32 wanted_z = center_z + dz;
             int found = -1;
