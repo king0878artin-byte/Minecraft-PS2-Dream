@@ -1,98 +1,27 @@
 #include <gsKit.h>
 #include <dmaKit.h>
+#include <math.h>
 
 #include "renderer.h"
 #include "mesh.h"
 
-#define TILE_HALF_WIDTH 9.0f
-#define TILE_HALF_HEIGHT 4.5f
-#define BLOCK_PIXEL_HEIGHT 10.0f
-#define UI_SLOT_SIZE 25.0f
-#define UI_SLOT_GAP 3.0f
+#define UI_SLOT_SIZE 23.0f
+#define UI_SLOT_GAP 2.0f
+#define CAMERA_NEAR_PLANE 0.20f
+#define CAMERA_FOCAL_SCALE 0.82f
+#define CAMERA_RENDER_DISTANCE 16.0f
 
 typedef struct {
     GSGLOBAL *gs;
-    float center_x;
-    float center_y;
-    s32 camera_x;
-    s32 camera_z;
-    s32 chunk_x;
-    s32 chunk_z;
+    float eye_x, eye_y, eye_z;
+    float sin_yaw, cos_yaw;
+    float sin_pitch, cos_pitch;
+    float center_x, center_y;
+    float focal;
+    s32 chunk_x, chunk_z;
 } RenderContext;
 
-static void project_point(
-    const RenderContext *ctx,
-    float world_x,
-    float world_y,
-    float world_z,
-    float *screen_x,
-    float *screen_y)
-{
-    float local_x = world_x - (float)ctx->camera_x;
-    float local_z = world_z - (float)ctx->camera_z;
-
-    *screen_x = ctx->center_x + (local_x - local_z) * TILE_HALF_WIDTH;
-    *screen_y = ctx->center_y +
-        (local_x + local_z) * TILE_HALF_HEIGHT -
-        world_y * BLOCK_PIXEL_HEIGHT;
-}
-
-static u64 block_face_color(u8 block, u8 direction)
-{
-    u8 red = 126, green = 130, blue = 136;
-
-    switch (block) {
-        case BLOCK_GRASS:
-            red = 72; green = 170; blue = 62;
-            break;
-        case BLOCK_DIRT:
-            red = 132; green = 86; blue = 48;
-            break;
-        case BLOCK_COAL_ORE:
-            red = 67; green = 70; blue = 76;
-            break;
-        case BLOCK_IRON_ORE:
-            red = 151; green = 112; blue = 91;
-            break;
-        case BLOCK_GOLD_ORE:
-            red = 210; green = 176; blue = 54;
-            break;
-        case BLOCK_DIAMOND_ORE:
-            red = 58; green = 190; blue = 196;
-            break;
-        case BLOCK_WOOD:
-            red = 112; green = 75; blue = 43;
-            break;
-        case BLOCK_LEAVES:
-            red = 48; green = 126; blue = 52;
-            break;
-        case BLOCK_PLANKS:
-            red = 166; green = 117; blue = 67;
-            break;
-        case BLOCK_SAND:
-            red = 205; green = 187; blue = 126;
-            break;
-        case BLOCK_BEDROCK:
-            red = 64; green = 66; blue = 72;
-            break;
-        default:
-            break;
-    }
-
-    if (direction == 2) {
-        red = (u8)(red * 3 / 4);
-        green = (u8)(green * 3 / 4);
-        blue = (u8)(blue * 3 / 4);
-    } else if (direction == 4) {
-        red = (u8)(red * 5 / 6);
-        green = (u8)(green * 5 / 6);
-        blue = (u8)(blue * 5 / 6);
-    }
-
-    return GS_SETREG_RGBAQ(red, green, blue, 0x80, 0);
-}
-
-static u64 block_icon_color(u8 block)
+static u64 block_color(u8 block)
 {
     switch (block) {
         case BLOCK_GRASS: return GS_SETREG_RGBAQ(78, 178, 65, 0x80, 0);
@@ -111,28 +40,64 @@ static u64 block_icon_color(u8 block)
     }
 }
 
-static void draw_quad(
+/* Camera transform: local X is screen-right, local Y is screen-up,
+   and local Z is forward. The PS2 GS receives only already projected quads. */
+static int project_point(
+    const RenderContext *ctx,
+    float x, float y, float z,
+    float *screen_x, float *screen_y, int *depth)
+{
+    float dx = x - ctx->eye_x;
+    float dy = y - ctx->eye_y;
+    float dz = z - ctx->eye_z;
+    float camera_x = dx * ctx->cos_yaw - dz * ctx->sin_yaw;
+    float camera_y =
+        dx * (-ctx->sin_yaw * ctx->sin_pitch) +
+        dy * ctx->cos_pitch +
+        dz * (-ctx->cos_yaw * ctx->sin_pitch);
+    float camera_z =
+        dx * (ctx->sin_yaw * ctx->cos_pitch) +
+        dy * ctx->sin_pitch +
+        dz * (ctx->cos_yaw * ctx->cos_pitch);
+    int z_value;
+
+    if (camera_z <= CAMERA_NEAR_PLANE) return 0;
+
+    *screen_x = ctx->center_x + camera_x * ctx->focal / camera_z;
+    *screen_y = ctx->center_y - camera_y * ctx->focal / camera_z;
+
+    /* Larger GS Z values are nearer for the selected GEQUAL depth test. */
+    z_value = (int)(32767.0f - camera_z * 512.0f);
+    if (z_value < 1) z_value = 1;
+    if (z_value > 32767) z_value = 32767;
+    *depth = z_value;
+    return 1;
+}
+
+static void draw_world_quad(
     RenderContext *ctx,
-    float x1, float y1, float z1,
-    float x2, float y2, float z2,
-    float x3, float y3, float z3,
-    float x4, float y4, float z4,
-    int depth,
+    const float points[4][3],
     u64 color)
 {
-    float sx1, sy1, sx2, sy2, sx3, sy3, sx4, sy4;
+    float sx[4], sy[4];
+    int depth[4];
+    int i;
+    int average_depth = 0;
 
-    project_point(ctx, x1, y1, z1, &sx1, &sy1);
-    project_point(ctx, x2, y2, z2, &sx2, &sy2);
-    project_point(ctx, x3, y3, z3, &sx3, &sy3);
-    project_point(ctx, x4, y4, z4, &sx4, &sy4);
+    for (i = 0; i < 4; ++i) {
+        if (!project_point(ctx, points[i][0], points[i][1], points[i][2],
+                           &sx[i], &sy[i], &depth[i]))
+            return;
+        average_depth += depth[i];
+    }
 
+    average_depth /= 4;
     gsKit_prim_quad_3d(
         ctx->gs,
-        sx1, sy1, depth,
-        sx2, sy2, depth,
-        sx3, sy3, depth,
-        sx4, sy4, depth,
+        sx[0], sy[0], average_depth,
+        sx[1], sy[1], average_depth,
+        sx[2], sy[2], average_depth,
+        sx[3], sy[3], average_depth,
         color
     );
 }
@@ -143,42 +108,58 @@ static void render_visible_face(const VoxelFace *face, void *user_data)
     float x = (float)(ctx->chunk_x * CHUNK_SIZE_X + face->x);
     float y = (float)face->y;
     float z = (float)(ctx->chunk_z * CHUNK_SIZE_Z + face->z);
-    float depth = 0x1000.0f + (x + z) * 1200.0f + y * 64.0f;
-    u64 color;
+    float p[4][3];
 
-    if (face->direction != 0 && face->direction != 2 && face->direction != 4) {
-        return;
+    switch (face->direction) {
+        case 0: /* top */
+            p[0][0]=x;     p[0][1]=y+1; p[0][2]=z;
+            p[1][0]=x+1;   p[1][1]=y+1; p[1][2]=z;
+            p[2][0]=x+1;   p[2][1]=y+1; p[2][2]=z+1;
+            p[3][0]=x;     p[3][1]=y+1; p[3][2]=z+1;
+            break;
+        case 1: /* bottom */
+            p[0][0]=x;     p[0][1]=y; p[0][2]=z+1;
+            p[1][0]=x+1;   p[1][1]=y; p[1][2]=z+1;
+            p[2][0]=x+1;   p[2][1]=y; p[2][2]=z;
+            p[3][0]=x;     p[3][1]=y; p[3][2]=z;
+            break;
+        case 2: /* +X */
+            p[0][0]=x+1; p[0][1]=y;   p[0][2]=z;
+            p[1][0]=x+1; p[1][1]=y;   p[1][2]=z+1;
+            p[2][0]=x+1; p[2][1]=y+1; p[2][2]=z+1;
+            p[3][0]=x+1; p[3][1]=y+1; p[3][2]=z;
+            break;
+        case 3: /* -X */
+            p[0][0]=x; p[0][1]=y;   p[0][2]=z+1;
+            p[1][0]=x; p[1][1]=y;   p[1][2]=z;
+            p[2][0]=x; p[2][1]=y+1; p[2][2]=z;
+            p[3][0]=x; p[3][1]=y+1; p[3][2]=z+1;
+            break;
+        case 4: /* +Z */
+            p[0][0]=x;   p[0][1]=y;   p[0][2]=z+1;
+            p[1][0]=x+1; p[1][1]=y;   p[1][2]=z+1;
+            p[2][0]=x+1; p[2][1]=y+1; p[2][2]=z+1;
+            p[3][0]=x;   p[3][1]=y+1; p[3][2]=z+1;
+            break;
+        default: /* -Z */
+            p[0][0]=x+1; p[0][1]=y;   p[0][2]=z;
+            p[1][0]=x;   p[1][1]=y;   p[1][2]=z;
+            p[2][0]=x;   p[2][1]=y+1; p[2][2]=z;
+            p[3][0]=x+1; p[3][1]=y+1; p[3][2]=z;
+            break;
     }
 
-    color = block_face_color(face->block, face->direction);
-
-    if (face->direction == 0) {
-        draw_quad(ctx,
-            x,     y + 1.0f, z,
-            x + 1, y + 1.0f, z,
-            x + 1, y + 1.0f, z + 1,
-            x,     y + 1.0f, z + 1,
-            (int)depth, color);
-    } else if (face->direction == 2) {
-        draw_quad(ctx,
-            x + 1, y,         z,
-            x + 1, y,         z + 1,
-            x + 1, y + 1.0f,  z + 1,
-            x + 1, y + 1.0f,  z,
-            (int)depth, color);
-    } else {
-        draw_quad(ctx,
-            x,     y,         z + 1,
-            x + 1, y,         z + 1,
-            x + 1, y + 1.0f,  z + 1,
-            x,     y + 1.0f,  z + 1,
-            (int)depth, color);
-    }
+    draw_world_quad(ctx, p, block_color(face->block));
 }
 
 static void ui_rect(GSGLOBAL *gs, float x, float y, float w, float h, u64 color)
 {
     gsKit_prim_sprite(gs, x, y, x + w, y + h, 0, color);
+}
+
+static u64 block_icon_color(u8 block)
+{
+    return block_color(block);
 }
 
 static void draw_digit(GSGLOBAL *gs, int digit, float x, float y)
@@ -188,15 +169,13 @@ static void draw_digit(GSGLOBAL *gs, int digit, float x, float y)
         0x79CF, 0x79EF, 0x7249, 0x7BEF, 0x7BCF
     };
     int row, col;
-
     if (digit < 0 || digit > 9) return;
     for (row = 0; row < 5; ++row) {
         for (col = 0; col < 3; ++col) {
             int bit = 14 - (row * 3 + col);
-            if (glyphs[digit] & (1U << bit)) {
+            if (glyphs[digit] & (1U << bit))
                 ui_rect(gs, x + (float)col, y + (float)row, 1.0f, 1.0f,
                         GS_SETREG_RGBAQ(255, 255, 255, 0x80, 0));
-            }
         }
     }
 }
@@ -204,7 +183,6 @@ static void draw_digit(GSGLOBAL *gs, int digit, float x, float y)
 static void draw_stack_count(GSGLOBAL *gs, int count, float x, float y)
 {
     if (count <= 0) return;
-
     if (count >= 10) {
         draw_digit(gs, count / 10, x, y);
         draw_digit(gs, count % 10, x + 4.0f, y);
@@ -227,54 +205,116 @@ static void draw_inventory_slot(
 
     ui_rect(gs, x, y, UI_SLOT_SIZE, UI_SLOT_SIZE, border);
     ui_rect(gs, x + 2, y + 2, UI_SLOT_SIZE - 4, UI_SLOT_SIZE - 4, inside);
-
     if (slot->count > 0 && slot->item != BLOCK_AIR) {
-        ui_rect(gs, x + 7, y + 6, 11, 11, block_icon_color(slot->item));
-        draw_stack_count(gs, slot->count, x + 16, y + 18);
+        ui_rect(gs, x + 6, y + 6, 11, 11, block_icon_color(slot->item));
+        draw_stack_count(gs, slot->count, x + 14, y + 16);
     }
 }
 
-static void draw_inventory_ui(GSGLOBAL *gs, const Player *player, int inventory_open)
+static void draw_inventory_ui(
+    GSGLOBAL *gs,
+    const Player *player,
+    int inventory_open,
+    float viewport_left,
+    float viewport_width,
+    float viewport_height)
 {
     float total_width = HOTBAR_SLOT_COUNT * UI_SLOT_SIZE +
                         (HOTBAR_SLOT_COUNT - 1) * UI_SLOT_GAP;
-    float start_x = ((float)gs->Width - total_width) * 0.5f;
-    float hotbar_y = (float)gs->Height - 34.0f;
+    float start_x = viewport_left + (viewport_width - total_width) * 0.5f;
+    float hotbar_y = viewport_height - 31.0f;
     int i;
 
     if (inventory_open) {
-        float panel_y = hotbar_y - 3.0f * UI_SLOT_SIZE - 2.0f * UI_SLOT_GAP - 14.0f;
-        ui_rect(gs, start_x - 8.0f, panel_y - 8.0f,
-                total_width + 16.0f, 3.0f * UI_SLOT_SIZE + 2.0f * UI_SLOT_GAP + 22.0f,
+        float panel_y = hotbar_y - 3.0f * UI_SLOT_SIZE -
+                        2.0f * UI_SLOT_GAP - 13.0f;
+        ui_rect(gs, start_x - 6.0f, panel_y - 6.0f,
+                total_width + 12.0f,
+                3.0f * UI_SLOT_SIZE + 2.0f * UI_SLOT_GAP + 18.0f,
                 GS_SETREG_RGBAQ(23, 27, 35, 0x80, 0));
 
         for (i = 0; i < 27; ++i) {
             int row = i / HOTBAR_SLOT_COUNT;
             int col = i % HOTBAR_SLOT_COUNT;
-            float x = start_x + (float)col * (UI_SLOT_SIZE + UI_SLOT_GAP);
-            float y = panel_y + (float)row * (UI_SLOT_SIZE + UI_SLOT_GAP);
+            float sx = start_x + (float)col * (UI_SLOT_SIZE + UI_SLOT_GAP);
+            float sy = panel_y + (float)row * (UI_SLOT_SIZE + UI_SLOT_GAP);
             int slot_index = HOTBAR_SLOT_COUNT + i;
-
             draw_inventory_slot(gs, &player->inventory[slot_index],
-                                x, y, player->inventory_cursor == slot_index);
+                                sx, sy, player->inventory_cursor == slot_index);
         }
     }
 
-    /* The nine hotbar cells remain visible in both inventory states. */
     for (i = 0; i < HOTBAR_SLOT_COUNT; ++i) {
-        float x = start_x + (float)i * (UI_SLOT_SIZE + UI_SLOT_GAP);
-        draw_inventory_slot(gs, &player->inventory[i], x, hotbar_y,
+        float sx = start_x + (float)i * (UI_SLOT_SIZE + UI_SLOT_GAP);
+        draw_inventory_slot(gs, &player->inventory[i], sx, hotbar_y,
                             player->selected_hotbar == i);
     }
+}
+
+static void draw_crosshair(GSGLOBAL *gs, float center_x, float center_y)
+{
+    u64 white = GS_SETREG_RGBAQ(245, 245, 245, 0x80, 0);
+    ui_rect(gs, center_x - 5.0f, center_y - 1.0f, 10.0f, 2.0f, white);
+    ui_rect(gs, center_x - 1.0f, center_y - 5.0f, 2.0f, 10.0f, white);
+}
+
+static void draw_player_view(
+    GSGLOBAL *gs,
+    const World *world,
+    const Player *player,
+    int inventory_open,
+    float viewport_left,
+    float viewport_width)
+{
+    RenderContext ctx;
+    VoxelView view;
+    int i;
+
+    gsKit_set_scissor(gs, GS_SETREG_SCISSOR(
+        (int)viewport_left,
+        (int)(viewport_left + viewport_width - 1.0f),
+        0, (int)gs->Height - 1));
+
+    ctx.gs = gs;
+    ctx.eye_x = player->pos_x;
+    ctx.eye_y = player->y + PLAYER_EYE_HEIGHT;
+    ctx.eye_z = player->pos_z;
+    ctx.sin_yaw = sinf(player->yaw);
+    ctx.cos_yaw = cosf(player->yaw);
+    ctx.sin_pitch = sinf(player->pitch);
+    ctx.cos_pitch = cosf(player->pitch);
+    ctx.center_x = viewport_left + viewport_width * 0.5f;
+    ctx.center_y = (float)gs->Height * 0.48f;
+    ctx.focal = viewport_width * CAMERA_FOCAL_SCALE;
+
+    view.x = ctx.eye_x;
+    view.y = ctx.eye_y;
+    view.z = ctx.eye_z;
+    view.forward_x = ctx.sin_yaw * ctx.cos_pitch;
+    view.forward_y = ctx.sin_pitch;
+    view.forward_z = ctx.cos_yaw * ctx.cos_pitch;
+    view.max_distance = CAMERA_RENDER_DISTANCE;
+    view.cos_half_fov = 0.80f;
+    view.occlusion_culling = 1;
+
+    for (i = 0; i < WORLD_CACHE_COUNT; ++i) {
+        ctx.chunk_x = world->chunks[i].chunk_x;
+        ctx.chunk_z = world->chunks[i].chunk_z;
+        world_build_visible_faces_view(
+            world, &world->chunks[i], &view, render_visible_face, &ctx);
+    }
+
+    gsKit_set_test(gs, GS_ZTEST_OFF);
+    draw_crosshair(gs, ctx.center_x, ctx.center_y);
+    draw_inventory_ui(gs, player, inventory_open,
+                      viewport_left, viewport_width, (float)gs->Height);
+    gsKit_set_test(gs, GS_ZTEST_ON);
 }
 
 GSGLOBAL *voxel_renderer_init(void)
 {
     GSGLOBAL *gs = gsKit_init_global();
-
-    if (gs == 0) {
-        return 0;
-    }
+    if (gs == 0) return 0;
 
     gs->PSM = GS_PSM_CT16;
     gs->PSMZ = GS_PSMZ_16;
@@ -296,51 +336,43 @@ GSGLOBAL *voxel_renderer_init(void)
     gsKit_set_test(gs, GS_ZTEST_ON);
     gsKit_set_primalpha(gs, GS_SETREG_ALPHA(0, 1, 0, 1, 0), 0);
     gsKit_mode_switch(gs, GS_ONESHOT);
-
     return gs;
 }
 
 void voxel_renderer_draw(
     GSGLOBAL *gs,
     const World *world,
-    const Player *player,
-    int creative,
-    int inventory_open)
+    const Player players[2],
+    const int creative[2],
+    const int inventory_open[2],
+    int player_count)
 {
-    RenderContext ctx;
-    float marker_x = (float)player->x + 0.5f;
-    float marker_z = (float)player->z + 0.5f;
-    float marker_y = player->y + 0.04f;
-    u64 marker_color = GS_SETREG_RGBAQ(245, 220, 70, 0x80, 0);
-
-    (void)creative;
-
+    float half_width;
     int i;
-    ctx.gs = gs;
-    ctx.center_x = (float)gs->Width * 0.5f;
-    ctx.center_y = (float)gs->Height * 0.52f;
-    ctx.camera_x = player->x;
-    ctx.camera_z = player->z;
 
+    if (player_count < 1) player_count = 1;
+    if (player_count > 2) player_count = 2;
+    half_width = (float)gs->Width / (float)player_count;
+
+    gsKit_set_scissor(gs, GS_SCISSOR_RESET);
     gsKit_clear(gs, GS_SETREG_RGBAQ(92, 150, 205, 0x80, 0));
-    for (i = 0; i < WORLD_CACHE_COUNT; ++i) {
-        ctx.chunk_x = world->chunks[i].chunk_x;
-        ctx.chunk_z = world->chunks[i].chunk_z;
-        world_build_visible_faces_view(world, &world->chunks[i], &view, render_visible_face, &ctx);
+
+    for (i = 0; i < player_count; ++i) {
+        float left = (float)i * half_width;
+        (void)creative[i];
+        draw_player_view(gs, world, &players[i], inventory_open[i],
+                         left, half_width);
     }
 
-    draw_quad(&ctx,
-        marker_x,          marker_y, marker_z - 0.30f,
-        marker_x + 0.30f,  marker_y, marker_z,
-        marker_x,          marker_y, marker_z + 0.30f,
-        marker_x - 0.30f,  marker_y, marker_z,
-        0x7fff, marker_color);
+    if (player_count == 2) {
+        gsKit_set_scissor(gs, GS_SCISSOR_RESET);
+        gsKit_set_test(gs, GS_ZTEST_OFF);
+        ui_rect(gs, half_width - 1.0f, 0.0f, 2.0f, (float)gs->Height,
+                GS_SETREG_RGBAQ(24, 28, 36, 0x80, 0));
+        gsKit_set_test(gs, GS_ZTEST_ON);
+    }
 
-    /* HUD is drawn without depth testing so the slots stay on top. */
-    gsKit_set_test(gs, GS_ZTEST_OFF);
-    draw_inventory_ui(gs, player, inventory_open);
-    gsKit_set_test(gs, GS_ZTEST_ON);
-
+    gsKit_set_scissor(gs, GS_SCISSOR_RESET);
     gsKit_queue_exec(gs);
     gsKit_sync_flip(gs);
 }
