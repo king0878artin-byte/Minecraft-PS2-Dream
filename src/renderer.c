@@ -380,6 +380,13 @@ static void draw_player_view(
 
     gsKit_set_test(gs, GS_ZTEST_OFF);
     draw_crosshair(gs, ctx.center_x, ctx.center_y);
+    if (draft_name && draft_name[0]) {
+        int n;
+        float name_x = viewport_left + 7.0f;
+        for (n = 0; draft_name[n] && n < PROFILE_NAME_LENGTH; ++n)
+            draw_small_char(gs, draft_name[n], name_x + (float)n * 7.0f,
+                            8.0f, GS_SETREG_RGBAQ(255,255,255,0x80,0));
+    }
     draw_inventory_ui(gs, player, inventory_open,
                       viewport_left, viewport_width, (float)gs->Height);
     if (name_editing)
