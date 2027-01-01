@@ -13,8 +13,16 @@ typedef struct {
 
 typedef void (*VoxelFaceCallback)(const VoxelFace *face, void *user_data);
 
-/* Emits only faces adjacent to air. Returns the number of emitted faces. */
+/* Legacy local-chunk extraction; out-of-chunk neighbors are treated as air. */
 u32 chunk_build_visible_faces(
+    const Chunk *chunk,
+    VoxelFaceCallback callback,
+    void *user_data
+);
+
+/* World-aware extraction culls faces across loaded chunk boundaries. */
+u32 world_build_visible_faces(
+    const World *world,
     const Chunk *chunk,
     VoxelFaceCallback callback,
     void *user_data
