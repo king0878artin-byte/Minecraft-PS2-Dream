@@ -21,6 +21,7 @@ int main(int argc, char *argv[])
     Player player;
     u16 previous_buttons = 0xffff;
     int creative = 0;
+    int inventory_open = 0;
 
     (void)argc;
     (void)argv;
@@ -28,7 +29,7 @@ int main(int argc, char *argv[])
     init_scr();
     scr_clear();
     scr_printf("Minecraft PS2 - Dream Edition\n");
-    scr_printf("Milestone 5: 36-slot inventory and hotbar\n");
+    scr_printf("Caves, ores, trees, village and inventory HUD\n");
 
     chunk_generate(&demo_chunk, 0, 0);
     player_init(&player, &demo_chunk, 8, 8);
@@ -53,24 +54,45 @@ int main(int argc, char *argv[])
             if (padRead(PAD_PORT, PAD_SLOT, &status) > 0) {
                 u16 pressed = (u16)(previous_buttons & (u16)~status.btns);
 
-                if (!(status.btns & PAD_LEFT)) player_move(&player, &demo_chunk, -1, 0);
-                else if (!(status.btns & PAD_RIGHT)) player_move(&player, &demo_chunk, 1, 0);
-                else if (!(status.btns & PAD_UP)) player_move(&player, &demo_chunk, 0, -1);
-                else if (!(status.btns & PAD_DOWN)) player_move(&player, &demo_chunk, 0, 1);
+                if (pressed & PAD_TRIANGLE) {
+                    inventory_open = !inventory_open;
+                }
+
+                if (inventory_open) {
+                    if (pressed & PAD_LEFT) player_move_inventory_cursor(&player, -1, 0);
+                    if (pressed & PAD_RIGHT) player_move_inventory_cursor(&player, 1, 0);
+                    if (pressed & PAD_UP) player_move_inventory_cursor(&player, 0, -1);
+                    if (pressed & PAD_DOWN) player_move_inventory_cursor(&player, 0, 1);
+                    if (pressed & PAD_CROSS) {
+                        player_swap_inventory_slots(
+                            &player,
+                            player.inventory_cursor,
+                            player.selected_hotbar
+                        );
+                    }
+                } else {
+                    if (!(status.btns & PAD_LEFT)) player_move(&player, &demo_chunk, -1, 0);
+                    else if (!(status.btns & PAD_RIGHT)) player_move(&player, &demo_chunk, 1, 0);
+                    else if (!(status.btns & PAD_UP)) player_move(&player, &demo_chunk, 0, -1);
+                    else if (!(status.btns & PAD_DOWN)) player_move(&player, &demo_chunk, 0, 1);
+
+                    if (pressed & PAD_L1) player_break_block(&player, &demo_chunk);
+                    if (pressed & PAD_R1) player_place_selected(&player, &demo_chunk, creative);
+                }
 
                 if (pressed & PAD_SELECT) creative = !creative;
                 if (pressed & PAD_L2) player_select_hotbar(&player, -1);
                 if (pressed & PAD_R2) player_select_hotbar(&player, 1);
-                if (pressed & PAD_L1) player_break_block(&player, &demo_chunk);
-                if (pressed & PAD_R1) player_place_selected(&player, &demo_chunk, creative);
-                if (pressed & PAD_START) player_init(&player, &demo_chunk, 8, 8);
+                if (pressed & PAD_START) player_reset_position(&player, &demo_chunk, 8, 8);
 
                 previous_buttons = status.btns;
             }
         }
 
-        voxel_renderer_draw(gs, &demo_chunk, player.x, player.z, player.ground_y);
-        DelayThread(50000);
+        voxel_renderer_draw(gs, &demo_chunk, &player, creative, inventory_open);
+
+        /* Aim for a 60 Hz update; actual speed still depends on the PS2 build. */
+        DelayThread(16000);
     }
 
     return 0;
