@@ -50,7 +50,7 @@ static int project_point(
     float dx = x - ctx->eye_x;
     float dy = y - ctx->eye_y;
     float dz = z - ctx->eye_z;
-    float camera_x = dx * ctx->cos_yaw - dz * ctx->sin_yaw;
+    float camera_x = -dx * ctx->cos_yaw + dz * ctx->sin_yaw;
     float camera_y =
         dx * (-ctx->sin_yaw * ctx->sin_pitch) +
         dy * ctx->cos_pitch +
