@@ -78,16 +78,17 @@ static void test_streaming_cache(void)
 
     world_update_center(&world, 1, 0);
     assert(world_find_chunk_const(&world, 2, 0) != 0);
-    assert(world_find_chunk_const(&world, -1, 0) == 0);
+    assert(world_find_chunk_const(&world, -2, 0) == 0);
     assert(world_get_block(&world, 8, 20, 8) == BLOCK_DIAMOND_ORE);
 
     world_update_center(&world, 100, -100);
     assert(world_find_chunk_const(&world, 100, -100) != 0);
-    assert(world_find_chunk_const(&world, 98, -100) == 0);
+    assert(world_find_chunk_const(&world, 97, -100) == 0);
     for (i = 0; i < WORLD_CACHE_COUNT; ++i) {
         int dx = (int)(world.chunks[i].chunk_x - world.center_chunk_x);
         int dz = (int)(world.chunks[i].chunk_z - world.center_chunk_z);
-        assert(dx >= -1 && dx <= 1 && dz >= -1 && dz <= 1);
+        assert(dx >= -WORLD_CACHE_RADIUS && dx <= WORLD_CACHE_RADIUS &&
+               dz >= -WORLD_CACHE_RADIUS && dz <= WORLD_CACHE_RADIUS);
     }
 }
 
