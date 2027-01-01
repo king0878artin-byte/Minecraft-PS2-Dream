@@ -92,7 +92,8 @@ static void process_controller(
     int port, Player *player, u16 *previous_buttons,
     int *creative, int *inventory_open, int *menu_open,
     int *settings_open, float *menu_cursor_x, float *menu_cursor_y,
-    float *camera_sensitivity, World *world,
+    float *camera_sensitivity, float viewport_width, float viewport_height,
+    World *world,
     PlayerProfiles *profiles, int *joined,
     int *name_editing, char draft_names[2][PROFILE_NAME_LENGTH + 1],
     int selected_chars[2])
@@ -136,24 +137,27 @@ static void process_controller(
         if (pressed & PAD_L3) {
             *menu_open = !*menu_open;
             *settings_open = 0;
+            if (*menu_open) {
+                *menu_cursor_x = viewport_width * 0.5f;
+                *menu_cursor_y = viewport_height * 0.5f;
+            }
         }
 
         if (*menu_open) {
             float mx = stick_axis(status.rjoy_h, 0);
             float my = stick_axis(status.rjoy_v, 1);
-            float width = 320.0f; /* Cursor is clamped to the active viewport. */
-            float height = 224.0f;
-            (void)width;
             *menu_cursor_x += mx * 250.0f * FRAME_DELTA_SECONDS;
             *menu_cursor_y += my * 250.0f * FRAME_DELTA_SECONDS;
             if (*menu_cursor_x < 0.0f) *menu_cursor_x = 0.0f;
             if (*menu_cursor_y < 0.0f) *menu_cursor_y = 0.0f;
-            if (*menu_cursor_x > 319.0f) *menu_cursor_x = 319.0f;
-            if (*menu_cursor_y > 223.0f) *menu_cursor_y = 223.0f;
+            if (*menu_cursor_x > viewport_width - 1.0f)
+                *menu_cursor_x = viewport_width - 1.0f;
+            if (*menu_cursor_y > viewport_height - 1.0f)
+                *menu_cursor_y = viewport_height - 1.0f;
 
             if (pressed & PAD_R3) {
-                float panel_x = 80.0f;
-                float panel_y = 52.0f;
+                float panel_x = (viewport_width - 160.0f) * 0.5f;
+                float panel_y = (viewport_height - 145.0f) * 0.5f;
                 float button_x = panel_x + 18.0f;
                 float button_w = 124.0f;
                 if (!*settings_open) {
@@ -303,7 +307,9 @@ int main(int argc, char *argv[])
                 &creative[port], &inventory_open[port],
                 &menu_open[port], &settings_open[port],
                 &menu_cursor_x[port], &menu_cursor_y[port],
-                &camera_sensitivity[port], &game_world,
+                &camera_sensitivity[port],
+                (float)gs->Width / (float)player_count, (float)gs->Height,
+                &game_world,
                 &profiles, joined, name_editing, draft_names, selected_chars);
             if (!name_editing[port] && !menu_open[port])
                 player_update_physics(&players[port], FRAME_DELTA_SECONDS);
