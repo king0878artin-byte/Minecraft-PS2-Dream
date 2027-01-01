@@ -91,7 +91,7 @@ static void process_name_editor(
 
 static void process_controller(
     int port, Player *player, u16 *previous_buttons,
-    int *creative, int creative_modes[2], Player players[2],
+    int *creative,
     int *inventory_open, int *menu_open,
     int *settings_open, float *menu_cursor_x, float *menu_cursor_y,
     float *camera_sensitivity, int *cheats_enabled,
@@ -296,7 +296,7 @@ int main(int argc, char *argv[])
             if (map_storage_get_world_info(0, &info))
                 creative[0] = creative[1] = info.creative;
         }
-        scr_printf("USB world storage ready.\\n");
+        scr_printf("USB world storage ready.\n");
     } else {
         scr_printf("USB storage unavailable; world changes are temporary.\\n");
     }
@@ -304,7 +304,7 @@ int main(int argc, char *argv[])
     world_init(&game_world, 0, 0);
     player_init(&players[0], &game_world, 8, 8);
     player_init(&players[1], &game_world, 12, 8);
-    scr_printf("Loaded map chunks from USB when available.\\n");
+    scr_printf("Loaded map chunks from USB when available.\n");
 
     padInit(0);
     pad_open[0] = padPortOpen(0, 0, pad_buffers[0]);
@@ -335,7 +335,7 @@ int main(int argc, char *argv[])
             if (!pad_open[port]) continue;
             process_controller(
                 port, &players[port], &previous_buttons[port],
-                &creative[port], creative, players, &inventory_open[port],
+                &creative[port], &inventory_open[port],
                 &menu_open[port], &settings_open[port],
                 &menu_cursor_x[port], &menu_cursor_y[port],
                 &camera_sensitivity[port], &cheats_enabled[port],
