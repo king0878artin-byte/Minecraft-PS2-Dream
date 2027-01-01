@@ -4,7 +4,7 @@ An original voxel sandbox project targeting real PlayStation 2 hardware. This is
 
 ## Current implementation
 
-**Milestone 4 – Survival and Creative building prototype**
+**Milestone 5 – 36-slot inventory data model and hotbar selection**
 
 - PS2SDK homebrew project and ELF build target.
 - DualShock 2 polling through `libpad`.
@@ -20,7 +20,7 @@ An original voxel sandbox project targeting real PlayStation 2 hardware. This is
 - R1 places a dirt block above the player's current column.
 - SELECT toggles Survival and Creative modes. Survival starts with 32 blocks and consumes one per placement; Creative placement does not consume inventory.
 
-The current renderer draws a single generated chunk with flat original colors. It is a graphics milestone, not yet a full first-person game: there is no perspective camera, animated player model, directional block targeting, or multi-chunk streaming. Building and breaking currently operate on the top block in the player's current column.
+The current renderer draws a single generated chunk with flat original colors. It is a graphics milestone, not yet a full first-person game: there is no perspective camera, animated player model, directional block targeting, visible inventory UI, survival mobs, caves, villages, strongholds, portals, or multi-chunk streaming. Building and breaking currently operate on the top block in the player's current column. The inventory is implemented as game data, but its 36 slots and stack counts are not yet drawn on screen.
 
 ## Build requirements
 
@@ -86,7 +86,7 @@ src/world.h      Chunk, block definitions, and block editing
 src/world.c      Procedural generation and safe block read/write helpers
 src/mesh.h       Visible-face interface
 src/mesh.c       Neighbor checks and visible-face extraction
-src/player.h     Player position and movement interface\nsrc/player.c     Grid movement, block editing, and inventory rules\nsrc/renderer.h   gsKit renderer interface
+src/player.h     Player position and movement interface\nsrc/player.c     Grid movement, inventory stacks, and block editing\nsrc/renderer.h   gsKit renderer interface
 src/renderer.c   GS initialization and isometric voxel drawing
 Makefile         PS2SDK + gsKit build rules
 ```
