@@ -338,10 +338,10 @@ static void draw_inventory_ui(
 static void draw_menu_ui(
     GSGLOBAL *gs, int settings_open, float cursor_x, float cursor_y,
     float viewport_left, float viewport_width, float viewport_height,
-    float sensitivity)
+    float sensitivity, int cheats_enabled)
 {
     float panel_width = 160.0f;
-    float panel_height = settings_open ? 145.0f : 170.0f;
+    float panel_height = settings_open ? 175.0f : 170.0f;
     float x = viewport_left + (viewport_width - panel_width) * 0.5f;
     float y = (viewport_height - panel_height) * 0.5f;
     float bx = x + 18.0f;
@@ -421,13 +421,29 @@ static void draw_menu_ui(
         draw_small_char(gs,'E',bx+89,y+74,white);
         ui_rect(gs,bx,y+96,124,22,muted);
         ui_rect(gs,bx+2,y+98,120,18,GS_SETREG_RGBAQ(45,53,67,0x80,0));
-        draw_small_char(gs,'B',bx+8,y+104,white);
-        draw_small_char(gs,'A',bx+16,y+104,white);
-        draw_small_char(gs,'C',bx+24,y+104,white);
-        draw_small_char(gs,'K',bx+32,y+104,white);
+        draw_small_char(gs,'C',bx+8,y+104,white);
+        draw_small_char(gs,'H',bx+16,y+104,white);
+        draw_small_char(gs,'E',bx+24,y+104,white);
+        draw_small_char(gs,'A',bx+32,y+104,white);
+        draw_small_char(gs,'T',bx+40,y+104,white);
+        draw_small_char(gs,'S',bx+48,y+104,white);
+        draw_small_char(gs,':',bx+60,y+104,white);
+        draw_small_char(gs,'O',bx+72,y+104,white);
+        if (cheats_enabled) {
+            draw_small_char(gs,'N',bx+80,y+104,white);
+        } else {
+            draw_small_char(gs,'F',bx+80,y+104,white);
+            draw_small_char(gs,'F',bx+88,y+104,white);
+        }
+        ui_rect(gs,bx,y+126,124,22,muted);
+        ui_rect(gs,bx+2,y+128,120,18,GS_SETREG_RGBAQ(45,53,67,0x80,0));
+        draw_small_char(gs,'B',bx+8,y+134,white);
+        draw_small_char(gs,'A',bx+16,y+134,white);
+        draw_small_char(gs,'C',bx+24,y+134,white);
+        draw_small_char(gs,'K',bx+32,y+134,white);
         /* Tiny sensitivity meter: 0..2.5 represented by ten cells. */
         for (i=0;i<10;i++)
-            ui_rect(gs,x+22+i*11,y+125,8,4,
+            ui_rect(gs,x+22+i*11,y+155,8,4,
                 ((float)i < sensitivity*4.0f) ? gold : muted);
     }
     /* White cross cursor with a small center point. */
@@ -447,6 +463,8 @@ static void draw_player_view(
     const World *world,
     const Player *player,
     int inventory_open,
+    int menu_open, int settings_open,
+    float cursor_x, float cursor_y, float sensitivity, int cheats_enabled,
     float viewport_left,
     float viewport_width,
     const char *draft_name,
@@ -503,6 +521,10 @@ static void draw_player_view(
     draw_inventory_ui(gs, player, inventory_open,
                       viewport_left, viewport_width, (float)gs->Height);
     if (menu_open)
+        draw_menu_ui(gs, settings_open, cursor_x, cursor_y,
+                     viewport_left, viewport_width, (float)gs->Height,
+                     sensitivity, cheats_enabled);
+    if (menu_open)
         draw_menu_ui(gs, settings_open, menu_cursor_x, menu_cursor_y,
                      viewport_left, viewport_width, (float)gs->Height,
                      camera_sensitivity);
@@ -545,6 +567,7 @@ void voxel_renderer_draw(
     const World *world,
     const Player players[2],
     const int creative[2],
+    const int cheats_enabled[2],
     const int inventory_open[2],
     const int menu_open[2],
     const int settings_open[2],
@@ -572,7 +595,8 @@ void voxel_renderer_draw(
         draw_player_view(gs, world, &players[i], inventory_open[i],
                          menu_open[i], settings_open[i],
                          menu_cursor_x[i], menu_cursor_y[i],
-                         camera_sensitivity[i], left, half_width,
+                         camera_sensitivity[i], cheats_enabled[i],
+                         left, half_width,
                          draft_names[i], name_editing[i], selected_chars[i]);
     }
 
