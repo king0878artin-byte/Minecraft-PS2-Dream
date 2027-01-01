@@ -94,7 +94,8 @@ static void process_controller(
     int *creative, int creative_modes[2], Player players[2],
     int *inventory_open, int *menu_open,
     int *settings_open, float *menu_cursor_x, float *menu_cursor_y,
-    float *camera_sensitivity, float viewport_width, float viewport_height,
+    float *camera_sensitivity, int *cheats_enabled,
+    float viewport_width, float viewport_height,
     World *world,
     PlayerProfiles *profiles, int *joined,
     int *name_editing, char draft_names[2][PROFILE_NAME_LENGTH + 1],
@@ -159,7 +160,7 @@ static void process_controller(
 
             if (pressed & PAD_R3) {
                 float panel_x = (viewport_width - 160.0f) * 0.5f;
-                float panel_height = *settings_open ? 145.0f : 170.0f;
+                float panel_height = *settings_open ? 175.0f : 170.0f;
                 float panel_y = (viewport_height - panel_height) * 0.5f;
                 float button_x = panel_x + 18.0f;
                 float button_w = 124.0f;
@@ -197,6 +198,11 @@ static void process_controller(
                         *menu_cursor_x <= button_x + button_w &&
                         *menu_cursor_y >= panel_y + 96.0f &&
                         *menu_cursor_y <= panel_y + 118.0f) {
+                        *cheats_enabled = !*cheats_enabled;
+                    } else if (*menu_cursor_x >= button_x &&
+                        *menu_cursor_x <= button_x + button_w &&
+                        *menu_cursor_y >= panel_y + 126.0f &&
+                        *menu_cursor_y <= panel_y + 148.0f) {
                         *settings_open = 0;
                     }
                 }
@@ -236,7 +242,7 @@ static void process_controller(
             if (pressed & PAD_R1) player_place_target(player, world, *creative);
         }
 
-        if (pressed & PAD_SELECT) *creative = !*creative;
+        if ((pressed & PAD_SELECT) && *cheats_enabled) *creative = !*creative;
         if (pressed & PAD_L2) player_select_hotbar(player, -1);
         if (pressed & PAD_R2) player_select_hotbar(player, 1);
         *previous_buttons = status.btns;
@@ -253,6 +259,8 @@ int main(int argc, char *argv[])
     int inventory_open[PAD_COUNT] = {0, 0};
     int menu_open[PAD_COUNT] = {0, 0};
     int settings_open[PAD_COUNT] = {0, 0};
+    int cheats_enabled[PAD_COUNT] = {0, 0};
+    int autosave_frames = 0;
     float menu_cursor_x[PAD_COUNT] = {160.0f, 160.0f};
     float menu_cursor_y[PAD_COUNT] = {112.0f, 112.0f};
     float camera_sensitivity[PAD_COUNT] = {1.0f, 1.0f};
@@ -283,6 +291,11 @@ int main(int argc, char *argv[])
         if (!map_storage_world_exists(0))
             (void)map_storage_create_world(0, "World 1", 0);
         (void)map_storage_select_world(0);
+        {
+            MapStorageInfo info;
+            if (map_storage_get_world_info(0, &info))
+                creative[0] = creative[1] = info.creative;
+        }
         scr_printf("USB world storage ready.\\n");
     } else {
         scr_printf("USB storage unavailable; world changes are temporary.\\n");
@@ -325,7 +338,7 @@ int main(int argc, char *argv[])
                 &creative[port], creative, players, &inventory_open[port],
                 &menu_open[port], &settings_open[port],
                 &menu_cursor_x[port], &menu_cursor_y[port],
-                &camera_sensitivity[port],
+                &camera_sensitivity[port], &cheats_enabled[port],
                 (float)gs->Width / (float)player_count, (float)gs->Height,
                 &game_world,
                 &profiles, joined, name_editing, draft_names, selected_chars);
@@ -344,8 +357,13 @@ int main(int argc, char *argv[])
                 floor_chunk(center_x), floor_chunk(center_z));
         }
 
+        if (++autosave_frames >= 600) {
+            if (map_storage_is_ready()) (void)map_storage_flush(&game_world);
+            autosave_frames = 0;
+        }
+
         voxel_renderer_draw(gs, &game_world, players,
-                            creative, inventory_open, menu_open, settings_open,
+                            creative, cheats_enabled, inventory_open, menu_open, settings_open,
                             menu_cursor_x, menu_cursor_y, camera_sensitivity,
                             draft_names, name_editing, selected_chars, player_count);
         DelayThread(16000);
