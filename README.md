@@ -12,7 +12,7 @@ An original voxel sandbox project targeting real PlayStation 2 hardware. This is
 - Grass, dirt, stone, coal, iron, gold, diamond, wood, leaves, planks, sand, and bedrock blocks.
 - Deterministic underground cave pockets and depth-based ore generation.
 - Procedural trees and two small original wooden starter houses in the origin chunk.
-- Visible-face masks are cached per voxel and rebuilt at world load or only around changed blocks; neighboring chunks are resolved once per chunk during the initial cache build.
+- Visible-face masks are cached per voxel, rebuilt when the active chunk set changes, and updated only around the edited block when placing or mining; neighboring chunks are resolved once per chunk during a cache rebuild.
 - View-distance and view-cone filtering before face submission.
 - Back-face filtering and voxel-ray occlusion checks so surfaces hidden behind opaque blocks are not sent to the renderer; leaves remain transparent to the ray test.
 - First-person perspective camera with independent yaw/pitch per player and smooth left-stick movement / right-stick looking; both DualShock 2 pads are explicitly placed in analog mode.
@@ -97,6 +97,7 @@ The PS2 has 32 MB of main RAM and 4 MB of embedded graphics memory. The 25-chunk
 11. [x] Cached visible-face masks and chunk-boundary face culling; block edits refresh only nearby masks.
 12. [x] Distance, view-cone, back-face, and opaque-wall ray culling.
 13. [x] Two local players, two controller ports, side-by-side split-screen, and independent inventories.
+14. [x] Shared bounded 5 × 5 chunk area for both players and cached per-voxel face masks.
 15. [ ] Survival health, hunger, hostile mobs, and combat.
 16. [ ] Larger villages, strongholds, and portal structures.
 17. [ ] Gradual chunk generation and outer-cache boundary handling.
