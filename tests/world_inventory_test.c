@@ -35,7 +35,6 @@ static void test_chunk_boundary_face_culling(void)
     assert(probe.target_east_face_seen == 1);
 }
 
-
 static void test_deterministic_generation(void)
 {
     Chunk a, b;
@@ -89,6 +88,30 @@ static void test_streaming_cache(void)
     }
 }
 
+static void test_player_jump_and_gravity(void)
+{
+    World world;
+    Player player;
+    int frames;
+    world_init(&world, 0, 0);
+    player_init(&player, &world, 8, 8);
+    assert(player.grounded);
+    assert(player.y == (float)(player.ground_y + 1));
+
+    player_jump(&player);
+    assert(!player.grounded);
+    assert(player.vertical_velocity > 0.0f);
+    player_jump(&player);
+    assert(player.vertical_velocity > 0.0f);
+
+    for (frames = 0; frames < 120; ++frames)
+        player_update_physics(&player, 0.016f);
+
+    assert(player.grounded);
+    assert(player.y == (float)(player.ground_y + 1));
+    assert(player.vertical_velocity == 0.0f);
+}
+
 static void test_inventory_and_player(void)
 {
     World world;
@@ -122,7 +145,8 @@ int main(void)
     test_chunk_boundary_face_culling();
     test_deterministic_generation();
     test_streaming_cache();
+    test_player_jump_and_gravity();
     test_inventory_and_player();
-    puts("World, streaming and inventory tests passed.");
+    puts("World, streaming, inventory and player physics tests passed.");
     return 0;
 }
