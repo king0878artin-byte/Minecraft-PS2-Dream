@@ -46,7 +46,7 @@ The active world is a bounded 5 × 5 chunk window, not an infinitely stored worl
 - Cross: add the highlighted character in the name editor, or swap inventory slots while inventory is open.\n- Square: delete the last character while editing a name.\n- R3: activate the selected inventory slot swap; right stick moves the inventory selection cursor.
 - L3: open or close the current player's independent in-game menu.
 - While the menu is open, the right stick moves that player's on-screen pointer and R3 clicks.
-- The menu has Resume and Settings; Settings adjusts that player's camera sensitivity.
+- The menu has Resume, Settings, and Save World. Save World writes the active 5 × 5 chunk cache, both player states, inventories, and game modes to the first memory card.
 - Select: toggle Survival / Creative.
 - Start (player 1): invite controller 2 into the current map; Start in the name editor confirms the profile.
 
@@ -75,7 +75,7 @@ The host logic tests cover world generation, streaming, inventory, camera moveme
 - Cave pockets and ores are generated, but there is no tunnel navigation or mining tool system.
 - Starter houses are simple procedural structures, not a complete village simulation.
 - No mobs, health, hunger, crafting, furnaces, redstone, water/lava simulation, portals, Nether, or End yet.
-- Player-name profiles are saved; world, inventory, and chunk save/load are not implemented yet.
+- The active 5 × 5 chunk cache, both player states, inventories, and Survival/Creative modes can be saved to the first memory card through Save World. This is a bounded snapshot, not an unlimited world archive.
 - There is no animated player body model yet. Camera targeting uses sampled voxel rays; sub-voxel collision is still simplified.
 - The current menu is an in-game overlay, not a title screen or full graphical settings suite; audio, resolution, and video options are not implemented.
 - Ray-based occlusion checks reduce hidden-face submissions, but their CPU cost must be profiled on a real PS2; distance and view-cone rejection run first to limit the number of rays.
@@ -107,7 +107,7 @@ The PS2 has 32 MB of main RAM and 4 MB of embedded graphics memory. The 25-chunk
 17. [ ] Gradual chunk generation and outer-cache boundary handling.
 18. [x] Persistent two-player name profiles on memory card.
 19. [x] Independent per-player in-game menu, analog pointer, R3 click, and camera-sensitivity setting.
-20. [ ] World, inventory, and chunk save/load system.
+20. [x] Save/load the active 5 × 5 chunk cache, player states, inventories, and game modes.
 19. [ ] Nether/End-style dimensions and additional systems.
 20. [ ] Performance profiling and testing on real PS2 hardware.
 
@@ -121,6 +121,7 @@ src/mesh.h       Visible-face interface
 src/mesh.c       Cached face-mask rendering, view filtering, and wall-occlusion tests
 src/player.h     Player, 36-slot inventory, and hotbar definitions
 src/player.c     First-person movement, camera rays, inventory stacks, and block editing
+src/savegame.c   Memory-card save/load for the active world cache and players
 src/renderer.h   gsKit renderer interface
 src/renderer.c   Perspective first-person renderer, split-screen viewports, and per-player HUD
 Makefile         PS2SDK + gsKit build rules
