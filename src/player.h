@@ -13,6 +13,9 @@ typedef struct {
     s32 x;
     s32 z;
     int ground_y;
+    float y;
+    float vertical_velocity;
+    u8 grounded;
     u8 selected_hotbar;
     u8 inventory_cursor;
     InventorySlot inventory[INVENTORY_SLOT_COUNT];
@@ -21,6 +24,8 @@ typedef struct {
 void player_init(Player *player, const World *world, s32 x, s32 z);
 void player_reset_position(Player *player, const World *world, s32 x, s32 z);
 void player_move(Player *player, const World *world, int dx, int dz);
+void player_jump(Player *player);
+void player_update_physics(Player *player, float delta_seconds);
 void player_select_hotbar(Player *player, int direction);
 void player_move_inventory_cursor(Player *player, int dx, int dy);
 void player_swap_inventory_slots(Player *player, int first, int second);
