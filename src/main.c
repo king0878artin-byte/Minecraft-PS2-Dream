@@ -72,7 +72,7 @@ static void process_controller(
             float look_pitch = stick_axis(status.rjoy_v, 1) *
                                CAMERA_PITCH_RATE * FRAME_DELTA_SECONDS;
 
-            player_look(player, look_yaw, look_pitch);
+            player_look(player, -look_yaw, look_pitch);
             player_move_camera(player, world, forward, strafe,
                                FRAME_DELTA_SECONDS);
 
