@@ -1,5 +1,5 @@
 EE_BIN = build/MinecraftPS2Dream.elf
-EE_OBJS = src/main.o src/world.o src/mesh.o src/player.o src/profiles.o src/savegame.o src/renderer.o
+EE_OBJS = src/main.o src/world.o src/mesh.o src/player.o src/profiles.o src/map_storage.o src/renderer.o
 EE_INCS = -Isrc -I$(PS2DEV)/gsKit/include -I$(PS2DEV)/gsKit/ee/gs/include -I$(PS2DEV)/gsKit/ee/dma/include
 EE_CFLAGS = -O2 -G0 -Wall -Wextra -std=gnu99
 EE_LDFLAGS += -L$(PS2DEV)/gsKit/lib
