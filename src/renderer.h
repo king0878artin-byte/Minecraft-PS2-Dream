@@ -3,6 +3,7 @@
 
 #include <gsKit.h>
 #include "player.h"
+#include "profiles.h"
 
 GSGLOBAL *voxel_renderer_init(void);
 void voxel_renderer_draw(
@@ -11,6 +12,9 @@ void voxel_renderer_draw(
     const Player players[2],
     const int creative[2],
     const int inventory_open[2],
+    const char draft_names[2][PROFILE_NAME_LENGTH + 1],
+    const int name_editing[2],
+    const int selected_chars[2],
     int player_count
 );
 
