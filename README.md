@@ -4,7 +4,7 @@ An original voxel sandbox project targeting real PlayStation 2 hardware. This is
 
 ## Current implementation
 
-**Milestone 3 – player grid movement**
+**Milestone 4 – Survival and Creative building prototype**
 
 - PS2SDK homebrew project and ELF build target.
 - DualShock 2 polling through `libpad`.
@@ -16,8 +16,11 @@ An original voxel sandbox project targeting real PlayStation 2 hardware. This is
 - D-pad moves the player across the terrain grid; Start resets the player to the spawn point.
 - A bright marker indicates the player's current tile.
 - Ground height is recalculated after each step, so the marker follows terrain elevation.
+- L1 removes the top block in the player's current column; the removed block is added to a capped 64-block inventory.
+- R1 places a dirt block above the player's current column.
+- SELECT toggles Survival and Creative modes. Survival starts with 32 blocks and consumes one per placement; Creative placement does not consume inventory.
 
-The current renderer draws a single generated chunk with flat original colors. It is a graphics milestone, not yet a full first-person game: there is no perspective camera, animated player model, block editing, or multi-chunk streaming.
+The current renderer draws a single generated chunk with flat original colors. It is a graphics milestone, not yet a full first-person game: there is no perspective camera, animated player model, directional block targeting, or multi-chunk streaming. Building and breaking currently operate on the top block in the player's current column.
 
 ## Build requirements
 
@@ -40,7 +43,7 @@ This repository update has not been compiled against a local PS2SDK/gsKit instal
 ## Controls
 
 - D-pad: move one tile across the terrain.
-- Start: return to the spawn tile.
+- L1: break the top block in the current column.\n- R1: place a dirt block above the current column.\n- Select: toggle Survival / Creative.\n- Start: return to the spawn tile.
 
 ## Rendering notes
 
@@ -78,12 +81,12 @@ The PS2 has 32 MB of main RAM and 4 MB of embedded graphics memory. The intended
 ## Project layout
 
 ```text
-src/main.c       PS2 entry point, chunk generation, and controller input
-src/world.h      Chunk and block definitions
-src/world.c      Deterministic procedural chunk generation
+src/main.c       PS2 entry point, controller input, and game-mode handling
+src/world.h      Chunk, block definitions, and block editing
+src/world.c      Procedural generation and safe block read/write helpers
 src/mesh.h       Visible-face interface
 src/mesh.c       Neighbor checks and visible-face extraction
-src/player.h     Player position and movement interface\nsrc/player.c     Grid movement and ground-height lookup\nsrc/renderer.h   gsKit renderer interface
+src/player.h     Player position and movement interface\nsrc/player.c     Grid movement, block editing, and inventory rules\nsrc/renderer.h   gsKit renderer interface
 src/renderer.c   GS initialization and isometric voxel drawing
 Makefile         PS2SDK + gsKit build rules
 ```
