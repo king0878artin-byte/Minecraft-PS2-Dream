@@ -250,7 +250,8 @@ int main(int argc, char *argv[])
         }
 
         voxel_renderer_draw(gs, &game_world, players,
-                            creative, inventory_open, player_count);
+                            creative, inventory_open, draft_names,
+                            name_editing, selected_chars, player_count);
         DelayThread(16000);
     }
     return 0;
