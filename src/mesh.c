@@ -173,6 +173,12 @@ static int face_points_toward_camera(
            face_normal[direction][2] * dz > 0.0f;
 }
 
+
+static int block_index(int x, int y, int z)
+{
+    return y * CHUNK_SIZE_X * CHUNK_SIZE_Z + z * CHUNK_SIZE_X + x;
+}
+
 static u32 build_faces(
     const World *world,
     const Chunk *chunk,
@@ -182,19 +188,8 @@ static u32 build_faces(
 {
     u32 face_count = 0;
     int x, y, z, direction;
-    const Chunk *positive_x = 0;
-    const Chunk *negative_x = 0;
-    const Chunk *positive_z = 0;
-    const Chunk *negative_z = 0;
 
-    if (world != 0) {
-        positive_x = world_find_chunk_const(world, chunk->chunk_x + 1, chunk->chunk_z);
-        negative_x = world_find_chunk_const(world, chunk->chunk_x - 1, chunk->chunk_z);
-        positive_z = world_find_chunk_const(world, chunk->chunk_x, chunk->chunk_z + 1);
-        negative_z = world_find_chunk_const(world, chunk->chunk_x, chunk->chunk_z - 1);
-    }
-
-    /* Reject an entire chunk before scanning its 8,192 block cells. */
+    /* Reject whole distant chunks before traversing their block arrays. */
     if (view != 0 && view->max_distance > 0.0f) {
         float cx = (float)(chunk->chunk_x * CHUNK_SIZE_X) + 8.0f;
         float cy = 16.0f;
@@ -210,9 +205,14 @@ static u32 build_faces(
         for (z = 0; z < CHUNK_SIZE_Z; ++z) {
             for (x = 0; x < CHUNK_SIZE_X; ++x) {
                 u8 block = chunk_get_block(chunk, x, y, z);
+                u8 face_mask;
                 float wx, wy, wz;
 
                 if (block == BLOCK_AIR) continue;
+                face_mask = world != 0
+                    ? chunk->visible_faces[block_index(x, y, z)]
+                    : 0xff;
+
                 wx = (float)(chunk->chunk_x * CHUNK_SIZE_X + x) + 0.5f;
                 wy = (float)y + 0.5f;
                 wz = (float)(chunk->chunk_z * CHUNK_SIZE_Z + z) + 0.5f;
@@ -220,20 +220,14 @@ static u32 build_faces(
                 if (view != 0 && !block_in_view(view, wx, wy, wz)) continue;
 
                 for (direction = 0; direction < 6; ++direction) {
-                    int nx = x + neighbor_offset[direction][0];
-                    int ny = y + neighbor_offset[direction][1];
-                    int nz = z + neighbor_offset[direction][2];
-                    u8 neighbor;
-
                     if (world != 0) {
-                        neighbor = neighbor_block(world, chunk,
-                            positive_x, negative_x, positive_z, negative_z,
-                            nx, ny, nz);
+                        if ((face_mask & (u8)(1U << direction)) == 0) continue;
                     } else {
-                        neighbor = chunk_get_block(chunk, nx, ny, nz);
+                        int nx = x + neighbor_offset[direction][0];
+                        int ny = y + neighbor_offset[direction][1];
+                        int nz = z + neighbor_offset[direction][2];
+                        if (chunk_get_block(chunk, nx, ny, nz) != BLOCK_AIR) continue;
                     }
-
-                    if (neighbor != BLOCK_AIR) continue;
 
                     if (view != 0) {
                         float fx = wx + (float)face_normal[direction][0] * 0.51f;
