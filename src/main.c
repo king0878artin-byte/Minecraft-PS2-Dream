@@ -28,7 +28,7 @@ int main(int argc, char *argv[])
     init_scr();
     scr_clear();
     scr_printf("Minecraft PS2 - Dream Edition\n");
-    scr_printf("Milestone 4: Survival and Creative building\n");
+    scr_printf("Milestone 5: 36-slot inventory and hotbar\n");
 
     chunk_generate(&demo_chunk, 0, 0);
     player_init(&player, &demo_chunk, 8, 8);
@@ -59,8 +59,10 @@ int main(int argc, char *argv[])
                 else if (!(status.btns & PAD_DOWN)) player_move(&player, &demo_chunk, 0, 1);
 
                 if (pressed & PAD_SELECT) creative = !creative;
+                if (pressed & PAD_L2) player_select_hotbar(&player, -1);
+                if (pressed & PAD_R2) player_select_hotbar(&player, 1);
                 if (pressed & PAD_L1) player_break_block(&player, &demo_chunk);
-                if (pressed & PAD_R1) player_place_block(&player, &demo_chunk, BLOCK_DIRT, creative);
+                if (pressed & PAD_R1) player_place_selected(&player, &demo_chunk, creative);
                 if (pressed & PAD_START) player_init(&player, &demo_chunk, 8, 8);
 
                 previous_buttons = status.btns;
