@@ -4,7 +4,7 @@ An original voxel sandbox project targeting real PlayStation 2 hardware. This is
 
 ## Current implementation
 
-**Milestone 10 – Directional block targeting**
+**Milestone 11 – render visibility and performance pass**
 
 - PS2SDK homebrew project and ELF build target.
 - DualShock 2 polling through `libpad`.
@@ -12,7 +12,10 @@ An original voxel sandbox project targeting real PlayStation 2 hardware. This is
 - Grass, dirt, stone, coal, iron, gold, diamond, wood, leaves, planks, sand, and bedrock blocks.
 - Deterministic underground cave pockets and depth-based ore generation.
 - Procedural trees and two small original wooden starter houses in the origin chunk.
-- Visible-face extraction and isometric colored-quad rendering.
+- Visible-face extraction with cached neighboring-chunk lookups.
+- View-distance and view-cone filtering before face submission.
+- Back-face filtering and voxel-ray occlusion checks so surfaces hidden behind opaque blocks are not sent to the renderer; leaves remain transparent to the ray test.
+- Flat block colors: no dynamic shadows, dust particles, or particle effects are part of the renderer.
 - Four-direction facing and a five-block target scan.
 - L1 mines the targeted block; R1 places the selected block above it.
 - Nine-slot hotbar rendered on screen, with a selected-slot highlight and stack counts.
@@ -25,7 +28,7 @@ An original voxel sandbox project targeting real PlayStation 2 hardware. This is
 - Mesh generation checks neighboring loaded chunks, so solid blocks on chunk edges no longer emit internal faces.
 - Negative world coordinates use floor-based chunk mapping.
 
-The active world is a bounded 3 × 3 chunk window, not an infinitely stored world. The camera and interaction are still grid/isometric, and block breaking targets the top block in the player's current column. Unloaded neighbors at the outer edge of the 3 × 3 cache are still treated as air; persistent edits and background chunk generation are not implemented. This is a foundation, not yet a full Minecraft-equivalent feature set.
+The active world is a bounded 3 × 3 chunk window, not an infinitely stored world. The display is still isometric and movement is still grid-based. The new view filter currently uses a conservative isometric camera direction; a true first-person perspective camera, smooth analog movement, two-controller input, and split-screen rendering are not implemented yet. Unloaded neighbors at the outer edge of the 3 × 3 cache are still treated as air; persistent edits and background chunk generation are not implemented. This is a foundation, not yet a full Minecraft-equivalent feature set.
 
 ## Controls
 
@@ -66,11 +69,13 @@ This repository update has not been compiled against a local PS2SDK/gsKit instal
 - No mobs, health, hunger, crafting, furnaces, redstone, water/lava simulation, portals, Nether, or End yet.
 - No save/load system.
 - No perspective camera or player model. Targeting currently checks four horizontal directions and a small vertical band; it is not a full 3D camera raycast.
-- Performance has not been measured on a physical PS2. A 60 Hz loop target is not a verified 60 FPS result.
+- Ray-based occlusion checks reduce hidden-face submissions, but their CPU cost must be profiled on a real PS2; distance and view-cone rejection run first to limit the number of rays.
+- The new culling code has host logic tests; PS2SDK compilation and physical-console performance have not been verified.
+- A 60 Hz loop target is not a verified 60 FPS result.
 
 ## Memory constraints and performance strategy
 
-The PS2 has 32 MB of main RAM and 4 MB of embedded graphics memory. The current chunk stores 8,192 bytes of block IDs. Future world expansion must use a bounded chunk cache, rebuild meshes only when edits occur, and keep entity counts controlled. Procedurally addressable coordinates do not mean the entire world stays in RAM.
+The PS2 has 32 MB of main RAM and 4 MB of embedded graphics memory. The current chunk stores 8,192 bytes of block IDs. The renderer caches adjacent chunk pointers for each mesh pass rather than searching the nine-chunk cache for every voxel neighbor. It rejects distant chunks and blocks outside the view cone, omits back-facing surfaces, and tests candidate face rays against opaque voxels. Future world expansion must use a bounded chunk cache, rebuild meshes only when edits occur, and keep entity counts controlled. Procedurally addressable coordinates do not mean the entire world stays in RAM.
 
 ## Roadmap
 
@@ -84,9 +89,10 @@ The PS2 has 32 MB of main RAM and 4 MB of embedded graphics memory. The current 
 8. [x] Deterministic cave pockets, ores, trees, and starter house generation.
 9. [x] Jumping and basic gravity update.
 10. [x] Four-direction block targeting and targeted mining/placement.
-11. [ ] Perspective camera and player model.
-11. [ ] Survival health, hunger, hostile mobs, and combat.
-12. [ ] Larger villages, strongholds, and portal structures.
+11. [ ] True first-person perspective camera, smooth analog movement, and camera-based 3D targeting.
+12. [ ] Two players on one PS2, separate controllers, split-screen viewports, and independent inventories.
+13. [ ] Survival health, hunger, hostile mobs, and combat.
+14. [ ] Larger villages, strongholds, and portal structures.
 13. [x] Bounded 3 × 3 chunk cache and world-coordinate movement.
 14. [x] Neighbor-aware mesh culling across loaded chunk boundaries.\n15. [ ] Gradual chunk generation and outer-cache boundary handling.
 16. [ ] Save/load system.
