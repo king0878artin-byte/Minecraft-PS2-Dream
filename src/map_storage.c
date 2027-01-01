@@ -80,29 +80,43 @@ static int ensure_directory(const char *path)
 static int read_exact_file(const char *path, void *data, int size)
 {
     int fd = open(path, O_RDONLY);
-    int amount;
+    int amount, total = 0;
     if (fd < 0) return 0;
-    amount = read(fd, data, size);
+    while (total < size) {
+        amount = read(fd, (u8 *)data + total, size - total);
+        if (amount <= 0) break;
+        total += amount;
+    }
     close(fd);
-    return amount == size;
+    return total == size;
 }
 
 static int write_exact_file(const char *path, const void *data, int size)
 {
     int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC);
-    int amount;
+    int amount, total = 0;
     if (fd < 0) return 0;
-    amount = write(fd, data, size);
+    while (total < size) {
+        amount = write(fd, (const u8 *)data + total, size - total);
+        if (amount <= 0) break;
+        total += amount;
+    }
     if (close(fd) < 0) return 0;
-    return amount == size;
+    return total == size;
 }
 
 int map_storage_init(void)
 {
     storage_ready = 0;
     active_slot = -1;
+    char probe_path[96];
+    static const char probe_data[] = "DREAM";
     if (!ensure_directory(MAP_ROOT)) return 0;
     if (!ensure_directory(WORLDS_ROOT)) return 0;
+    snprintf(probe_path, sizeof(probe_path), MAP_ROOT "/WRITE.TST");
+    if (!write_exact_file(probe_path, probe_data, (int)sizeof(probe_data)))
+        return 0;
+    (void)unlink(probe_path);
     storage_ready = 1;
     return 1;
 }
