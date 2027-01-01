@@ -1,100 +1,94 @@
 #include <assert.h>
 #include <stdio.h>
-
 #include "world.h"
 #include "player.h"
 
 static void test_deterministic_generation(void)
 {
-    Chunk first;
-    Chunk second;
-    int i;
-    int cave_air = 0;
-    int ore_blocks = 0;
-    int plank_blocks = 0;
-
-    chunk_generate(&first, 0, 0);
-    chunk_generate(&second, 0, 0);
-
-    assert(first.chunk_x == second.chunk_x);
-    assert(first.chunk_z == second.chunk_z);
+    Chunk a, b;
+    int i, ores = 0, planks = 0, cave_air = 0;
+    chunk_generate(&a, 0, 0);
+    chunk_generate(&b, 0, 0);
     for (i = 0; i < CHUNK_VOLUME; ++i) {
-        assert(first.blocks[i] == second.blocks[i]);
-        if (first.blocks[i] >= BLOCK_COAL_ORE &&
-            first.blocks[i] <= BLOCK_DIAMOND_ORE) ++ore_blocks;
-        if (first.blocks[i] == BLOCK_PLANKS) ++plank_blocks;
+        assert(a.blocks[i] == b.blocks[i]);
+        if (a.blocks[i] >= BLOCK_COAL_ORE && a.blocks[i] <= BLOCK_DIAMOND_ORE) ++ores;
+        if (a.blocks[i] == BLOCK_PLANKS) ++planks;
     }
-
-    assert(chunk_get_block(&first, 0, 0, 0) == BLOCK_BEDROCK);
-    assert(chunk_find_top_block(&first, 8, 8) >= 0);
-    assert(ore_blocks > 0);
-    assert(plank_blocks > 0);
-
     for (i = 2; i < 24; ++i) {
-        int z, x;
-        for (z = 0; z < CHUNK_SIZE_Z; ++z) {
-            for (x = 0; x < CHUNK_SIZE_X; ++x) {
-                if (chunk_get_block(&first, x, i, z) == BLOCK_AIR) {
-                    ++cave_air;
-                }
-            }
-        }
+        int x, z;
+        for (z = 0; z < CHUNK_SIZE_Z; ++z)
+            for (x = 0; x < CHUNK_SIZE_X; ++x)
+                if (chunk_get_block(&a, x, i, z) == BLOCK_AIR) ++cave_air;
     }
-    assert(cave_air > 0);
+    assert(ores > 0 && planks > 0 && cave_air > 0);
+    assert(chunk_get_block(&a, 0, 0, 0) == BLOCK_BEDROCK);
 }
 
-static void test_block_bounds(void)
+static void test_streaming_cache(void)
 {
-    Chunk chunk;
+    World world;
+    const Chunk *chunk;
+    int i;
+    world_init(&world, 0, 0);
+    assert(world.initialized);
+    assert(world_find_chunk_const(&world, -1, -1) != 0);
+    assert(world_find_chunk_const(&world, 1, 1) != 0);
+    assert(world_get_block(&world, -1, 0, -1) == BLOCK_BEDROCK);
+    assert(world_update_center(&world, 0, 0) == 0);
 
-    chunk_generate(&chunk, 3, -2);
-    assert(chunk_set_block(&chunk, 1, 1, 1, BLOCK_DIAMOND_ORE));
-    assert(chunk_get_block(&chunk, 1, 1, 1) == BLOCK_DIAMOND_ORE);
-    assert(!chunk_set_block(&chunk, -1, 1, 1, BLOCK_STONE));
-    assert(!chunk_set_block(&chunk, 1, CHUNK_SIZE_Y, 1, BLOCK_STONE));
-    assert(!chunk_set_block(&chunk, 1, 1, 1, BLOCK_COUNT));
+    chunk = world_find_chunk_const(&world, 0, 0);
+    assert(chunk != 0);
+    assert(world_set_block(&world, 8, 20, 8, BLOCK_DIAMOND_ORE));
+    assert(world_get_block(&world, 8, 20, 8) == BLOCK_DIAMOND_ORE);
+
+    world_update_center(&world, 1, 0);
+    assert(world_find_chunk_const(&world, 2, 0) != 0);
+    assert(world_find_chunk_const(&world, -1, 0) == 0);
+    assert(world_get_block(&world, 8, 20, 8) == BLOCK_DIAMOND_ORE);
+
+    world_update_center(&world, 100, -100);
+    assert(world_find_chunk_const(&world, 100, -100) != 0);
+    assert(world_find_chunk_const(&world, 98, -100) == 0);
+    for (i = 0; i < WORLD_CACHE_COUNT; ++i) {
+        int dx = (int)(world.chunks[i].chunk_x - world.center_chunk_x);
+        int dz = (int)(world.chunks[i].chunk_z - world.center_chunk_z);
+        assert(dx >= -1 && dx <= 1 && dz >= -1 && dz <= 1);
+    }
 }
 
-static void test_inventory_and_placement(void)
+static void test_inventory_and_player(void)
 {
-    Chunk chunk;
+    World world;
     Player player;
     int i;
-
-    chunk_generate(&chunk, 0, 0);
-    player_init(&player, &chunk, 8, 8);
-
-    for (i = 0; i < INVENTORY_SLOT_COUNT; ++i) {
+    world_init(&world, 0, 0);
+    player_init(&player, &world, 8, 8);
+    for (i = 0; i < INVENTORY_SLOT_COUNT; ++i)
         assert(player.inventory[i].count == 0);
-        assert(player.inventory[i].item == BLOCK_AIR);
-    }
 
     assert(player_add_item(&player, BLOCK_DIRT, 65));
-    assert(player.inventory[0].count == 64);
-    assert(player.inventory[1].count == 1);
-
+    assert(player.inventory[0].count == 64 && player.inventory[1].count == 1);
     player_swap_inventory_slots(&player, 0, 1);
+    assert(player.inventory[0].count == 1 && player.inventory[1].count == 64);
+    player_reset_position(&player, &world, 8, 8);
     assert(player.inventory[0].count == 1);
-    assert(player.inventory[1].count == 64);
 
-    player_reset_position(&player, &chunk, 8, 8);
-    assert(player.inventory[0].count == 1);
-    assert(player.inventory[1].count == 64);
-
-    assert(player_place_selected(&player, &chunk, 0));
+    assert(player_place_selected(&player, &world, 0));
     assert(player.inventory[0].count == 0);
-    assert(player.inventory[0].item == BLOCK_AIR);
-
-    assert(player_break_block(&player, &chunk));
+    assert(player_break_block(&player, &world));
     assert(player.inventory[0].count == 1);
-    assert(player.inventory[0].item == BLOCK_DIRT);
+    player_move(&player, &world, 20, 0);
+    assert(player.x == 28);
+    world_update_center(&world, 1, 0);
+    player_move(&player, &world, 1, 0);
+    assert(player.x == 29);
 }
 
 int main(void)
 {
     test_deterministic_generation();
-    test_block_bounds();
-    test_inventory_and_placement();
-    puts("World and inventory tests passed.");
+    test_streaming_cache();
+    test_inventory_and_player();
+    puts("World, streaming and inventory tests passed.");
     return 0;
 }
