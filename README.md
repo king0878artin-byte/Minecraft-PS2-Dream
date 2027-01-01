@@ -44,6 +44,9 @@ The active world is a bounded 5 × 5 chunk window, not an infinitely stored worl
 - Triangle: open or close the inventory.
 - While inventory is open, D-pad moves that player's inventory cursor; the other player keeps playing.
 - Cross: add the highlighted character in the name editor, or swap inventory slots while inventory is open.\n- Square: delete the last character while editing a name.\n- R3: activate the selected inventory slot swap; right stick moves the inventory selection cursor.
+- L3: open or close the current player's independent in-game menu.
+- While the menu is open, the right stick moves that player's on-screen pointer and R3 clicks.
+- The menu has Resume and Settings; Settings adjusts that player's camera sensitivity.
 - Select: toggle Survival / Creative.
 - Start (player 1): invite controller 2 into the current map; Start in the name editor confirms the profile.
 
@@ -74,6 +77,7 @@ The host logic tests cover world generation, streaming, inventory, camera moveme
 - No mobs, health, hunger, crafting, furnaces, redstone, water/lava simulation, portals, Nether, or End yet.
 - Player-name profiles are saved; world, inventory, and chunk save/load are not implemented yet.
 - There is no animated player body model yet. Camera targeting uses sampled voxel rays; sub-voxel collision is still simplified.
+- The current menu is an in-game overlay, not a title screen or full graphical settings suite; audio, resolution, and video options are not implemented.
 - Ray-based occlusion checks reduce hidden-face submissions, but their CPU cost must be profiled on a real PS2; distance and view-cone rejection run first to limit the number of rays.
 - The new culling code has host logic tests; PS2SDK compilation and physical-console performance have not been verified.
 - A 60 Hz loop target is not a verified 60 FPS result.
@@ -101,7 +105,9 @@ The PS2 has 32 MB of main RAM and 4 MB of embedded graphics memory. The 25-chunk
 15. [ ] Survival health, hunger, hostile mobs, and combat.
 16. [ ] Larger villages, strongholds, and portal structures.
 17. [ ] Gradual chunk generation and outer-cache boundary handling.
-18. [x] Persistent two-player name profiles on memory card.\n19. [ ] World, inventory, and chunk save/load system.
+18. [x] Persistent two-player name profiles on memory card.
+19. [x] Independent per-player in-game menu, analog pointer, R3 click, and camera-sensitivity setting.
+20. [ ] World, inventory, and chunk save/load system.
 19. [ ] Nether/End-style dimensions and additional systems.
 20. [ ] Performance profiling and testing on real PS2 hardware.
 
@@ -132,6 +138,7 @@ All project code and assets should be original. Do not add Minecraft source code
 - Player 1 is prompted for a name on first launch. Player 1 can press Start while controller 2 is connected to invite player 2. Player 2 is only added to the split-screen session after that join request.
 - Each controller owns its own name-entry state. D-pad selects a character, Cross appends it, Square deletes the last character, and Start confirms and saves the name.
 - In the inventory, the right stick moves the slot cursor and R3 activates the selected-slot swap. In normal gameplay, the right stick remains the camera control.
+- L3 opens a per-player pause/settings panel. Its pointer is controlled by that player's right stick and clicked with R3. Resume closes only that player's menu; Settings adjusts their camera sensitivity independently.
 - If the memory card cannot be initialized or written, the game continues for the current session, but the name will not survive a power cycle.
 
 **Important implementation note:** the profile file I/O and join/name-entry state are implemented in source, but the custom on-screen name-entry keyboard and mouse cursor are still pending. Until that renderer work is added, the current source state should be treated as an in-progress milestone, not a finished playable UI.
