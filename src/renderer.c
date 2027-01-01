@@ -310,7 +310,7 @@ void voxel_renderer_draw(
     RenderContext ctx;
     float marker_x = (float)player->x + 0.5f;
     float marker_z = (float)player->z + 0.5f;
-    float marker_y = (float)player->ground_y + 1.04f;
+    float marker_y = player->y + 0.04f;
     u64 marker_color = GS_SETREG_RGBAQ(245, 220, 70, 0x80, 0);
 
     (void)creative;
