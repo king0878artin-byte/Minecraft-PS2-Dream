@@ -112,6 +112,24 @@ static void test_player_jump_and_gravity(void)
     assert(player.vertical_velocity == 0.0f);
 }
 
+
+static void test_directional_block_targeting(void)
+{
+    World world;
+    Player player;
+    s32 tx, tz;
+    int ty;
+    world_init(&world, 0, 0);
+    player_init(&player, &world, 8, 8);
+    player_move(&player, &world, 0, -1);
+    assert(player.facing == 0);
+    assert(world_set_block(&world, 8, player.ground_y, 6, BLOCK_STONE));
+    assert(player_get_target(&player, &world, &tx, &ty, &tz));
+    assert(tx == 8 && ty == player.ground_y && tz == 6);
+    assert(player_break_target(&player, &world));
+    assert(world_get_block(&world, 8, ty, 6) == BLOCK_AIR);
+}
+
 static void test_inventory_and_player(void)
 {
     World world;
@@ -146,7 +164,8 @@ int main(void)
     test_deterministic_generation();
     test_streaming_cache();
     test_player_jump_and_gravity();
+    test_directional_block_targeting();
     test_inventory_and_player();
-    puts("World, streaming, inventory and player physics tests passed.");
+    puts("World, streaming, inventory, physics and targeting tests passed.");
     return 0;
 }
