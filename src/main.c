@@ -138,14 +138,16 @@ int main(int argc, char *argv[])
 
     padInit(0);
     pad_open[0] = padPortOpen(0, 0, pad_buffers[0]);
-    pad_open[1] = padPortOpen(1, 0, pad_buffers[1]);
-
-    if (!pad_open[0]) {
-        scr_printf("ERROR: Could not open controller port 0.\n");
+    if (!pad_open[0] || !configure_controller_analog(0)) {
+        scr_printf("ERROR: Controller 1 is not ready in analog mode.\\n");
         for (;;) DelayThread(1000000);
     }
+
+    pad_open[1] = padPortOpen(1, 0, pad_buffers[1]);
+    if (pad_open[1] && !configure_controller_analog(1))
+        pad_open[1] = 0;
     if (!pad_open[1])
-        scr_printf("Second controller not found; starting single-player.\n");
+        scr_printf("Second controller not found; starting single-player.\\n");
 
     gs = voxel_renderer_init();
     if (gs == 0) {
