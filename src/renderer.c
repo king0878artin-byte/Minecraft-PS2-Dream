@@ -341,7 +341,7 @@ static void draw_menu_ui(
     float sensitivity)
 {
     float panel_width = 160.0f;
-    float panel_height = 145.0f;
+    float panel_height = settings_open ? 145.0f : 170.0f;
     float x = viewport_left + (viewport_width - panel_width) * 0.5f;
     float y = (viewport_height - panel_height) * 0.5f;
     float bx = x + 18.0f;
@@ -376,6 +376,17 @@ static void draw_menu_ui(
         draw_small_char(gs,'N',bx+48,y+74,white);
         draw_small_char(gs,'G',bx+56,y+74,white);
         draw_small_char(gs,'S',bx+64,y+74,white);
+        ui_rect(gs,bx,y+96,124,22,muted);
+        ui_rect(gs,bx+2,y+98,120,18,GS_SETREG_RGBAQ(45,53,67,0x80,0));
+        draw_small_char(gs,'S',bx+8,y+104,white);
+        draw_small_char(gs,'A',bx+16,y+104,white);
+        draw_small_char(gs,'V',bx+24,y+104,white);
+        draw_small_char(gs,'E',bx+32,y+104,white);
+        draw_small_char(gs,'W',bx+48,y+104,white);
+        draw_small_char(gs,'O',bx+56,y+104,white);
+        draw_small_char(gs,'R',bx+64,y+104,white);
+        draw_small_char(gs,'L',bx+72,y+104,white);
+        draw_small_char(gs,'D',bx+80,y+104,white);
     } else {
         draw_small_char(gs,'S',x+13,y+15,white);
         draw_small_char(gs,'E',x+21,y+15,white);
@@ -408,9 +419,9 @@ static void draw_menu_ui(
         draw_small_char(gs,'I',bx+73,y+74,white);
         draw_small_char(gs,'V',bx+81,y+74,white);
         draw_small_char(gs,'E',bx+89,y+74,white);
-        ui_rect(gs,bx,y+96,124,22,muted);
-        ui_rect(gs,bx+2,y+98,120,18,GS_SETREG_RGBAQ(45,53,67,0x80,0));
-        draw_small_char(gs,'B',bx+8,y+104,white);
+        ui_rect(gs,bx,y+126,124,16,muted);
+        ui_rect(gs,bx+2,y+128,120,12,GS_SETREG_RGBAQ(45,53,67,0x80,0));
+        draw_small_char(gs,'B',bx+8,y+131,white);
         draw_small_char(gs,'A',bx+16,y+104,white);
         draw_small_char(gs,'C',bx+24,y+104,white);
         draw_small_char(gs,'K',bx+32,y+104,white);
