@@ -130,7 +130,27 @@ static void test_directional_block_targeting(void)
     assert(world_get_block(&world, 8, ty, 6) == BLOCK_AIR);
 }
 
-static void test_inventory_and_player(void)
+
+static void test_wall_occlusion_ray(void)
+{
+    World world;
+    world_init(&world, 0, 0);
+
+    /* Clear the ray corridor, then verify that an opaque voxel blocks it. */
+    assert(world_set_block(&world, 6, 20, 8, BLOCK_AIR));
+    assert(!world_ray_is_occluded(&world,
+        2.5f, 20.5f, 8.5f, 10.51f, 20.5f, 8.5f));
+
+    assert(world_set_block(&world, 6, 20, 8, BLOCK_STONE));
+    assert(world_ray_is_occluded(&world,
+        2.5f, 20.5f, 8.5f, 10.51f, 20.5f, 8.5f));
+
+    /* Foliage is non-opaque so the ray is not stopped by leaves. */
+    assert(world_set_block(&world, 6, 20, 8, BLOCK_LEAVES));
+    assert(!world_ray_is_occluded(&world,
+        2.5f, 20.5f, 8.5f, 10.51f, 20.5f, 8.5f));
+}
+\nstatic void test_inventory_and_player(void)
 {
     World world;
     Player player;
@@ -166,6 +186,6 @@ int main(void)
     test_player_jump_and_gravity();
     test_directional_block_targeting();
     test_inventory_and_player();
-    puts("World, streaming, inventory, physics and targeting tests passed.");
+    puts("World, streaming, inventory, physics, targeting and occlusion tests passed.");
     return 0;
 }
