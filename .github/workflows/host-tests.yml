@@ -14,6 +14,6 @@ jobs:
           gcc -std=c99 -Wall -Wextra -Werror \
             -Itests/host_include -Isrc \
             src/world.c src/mesh.c src/player.c tests/world_inventory_test.c \
-            -o world_inventory_test
+            -lm -o world_inventory_test
       - name: Run tests
         run: ./world_inventory_test
