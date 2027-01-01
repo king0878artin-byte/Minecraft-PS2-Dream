@@ -90,7 +90,9 @@ static void process_name_editor(
 
 static void process_controller(
     int port, Player *player, u16 *previous_buttons,
-    int *creative, int *inventory_open, World *world,
+    int *creative, int *inventory_open, int *menu_open,
+    int *settings_open, float *menu_cursor_x, float *menu_cursor_y,
+    float *camera_sensitivity, World *world,
     PlayerProfiles *profiles, int *joined,
     int *name_editing, char draft_names[2][PROFILE_NAME_LENGTH + 1],
     int selected_chars[2])
@@ -130,6 +132,67 @@ static void process_controller(
 
         if (pressed & PAD_TRIANGLE) *inventory_open = !*inventory_open;
 
+        /* L3 opens this player's independent in-game menu. */
+        if (pressed & PAD_L3) {
+            *menu_open = !*menu_open;
+            *settings_open = 0;
+        }
+
+        if (*menu_open) {
+            float mx = stick_axis(status.rjoy_h, 0);
+            float my = stick_axis(status.rjoy_v, 1);
+            float width = 320.0f; /* Cursor is clamped to the active viewport. */
+            float height = 224.0f;
+            (void)width;
+            *menu_cursor_x += mx * 250.0f * FRAME_DELTA_SECONDS;
+            *menu_cursor_y += my * 250.0f * FRAME_DELTA_SECONDS;
+            if (*menu_cursor_x < 0.0f) *menu_cursor_x = 0.0f;
+            if (*menu_cursor_y < 0.0f) *menu_cursor_y = 0.0f;
+            if (*menu_cursor_x > 319.0f) *menu_cursor_x = 319.0f;
+            if (*menu_cursor_y > 223.0f) *menu_cursor_y = 223.0f;
+
+            if (pressed & PAD_R3) {
+                float panel_x = 80.0f;
+                float panel_y = 52.0f;
+                float button_x = panel_x + 18.0f;
+                float button_w = 124.0f;
+                if (!*settings_open) {
+                    if (*menu_cursor_x >= button_x &&
+                        *menu_cursor_x <= button_x + button_w &&
+                        *menu_cursor_y >= panel_y + 36.0f &&
+                        *menu_cursor_y <= panel_y + 58.0f) {
+                        *menu_open = 0;
+                    } else if (*menu_cursor_x >= button_x &&
+                        *menu_cursor_x <= button_x + button_w &&
+                        *menu_cursor_y >= panel_y + 66.0f &&
+                        *menu_cursor_y <= panel_y + 88.0f) {
+                        *settings_open = 1;
+                    }
+                } else {
+                    if (*menu_cursor_x >= button_x &&
+                        *menu_cursor_x <= button_x + button_w &&
+                        *menu_cursor_y >= panel_y + 36.0f &&
+                        *menu_cursor_y <= panel_y + 58.0f) {
+                        *camera_sensitivity -= 0.15f;
+                        if (*camera_sensitivity < 0.35f) *camera_sensitivity = 0.35f;
+                    } else if (*menu_cursor_x >= button_x &&
+                        *menu_cursor_x <= button_x + button_w &&
+                        *menu_cursor_y >= panel_y + 66.0f &&
+                        *menu_cursor_y <= panel_y + 88.0f) {
+                        *camera_sensitivity += 0.15f;
+                        if (*camera_sensitivity > 2.5f) *camera_sensitivity = 2.5f;
+                    } else if (*menu_cursor_x >= button_x &&
+                        *menu_cursor_x <= button_x + button_w &&
+                        *menu_cursor_y >= panel_y + 96.0f &&
+                        *menu_cursor_y <= panel_y + 118.0f) {
+                        *settings_open = 0;
+                    }
+                }
+            }
+            *previous_buttons = status.btns;
+            return;
+        }
+
         if (*inventory_open) {
             int mx = stick_axis(status.rjoy_h, 0) > 0.45f ? 1 :
                      stick_axis(status.rjoy_h, 0) < -0.45f ? -1 : 0;
@@ -150,9 +213,9 @@ static void process_controller(
             float forward = stick_axis(status.ljoy_v, 1);
             float strafe = stick_axis(status.ljoy_h, 0);
             float look_yaw = stick_axis(status.rjoy_h, 0) *
-                             CAMERA_TURN_RATE * FRAME_DELTA_SECONDS;
+                             CAMERA_TURN_RATE * (*camera_sensitivity) * FRAME_DELTA_SECONDS;
             float look_pitch = stick_axis(status.rjoy_v, 1) *
-                               CAMERA_PITCH_RATE * FRAME_DELTA_SECONDS;
+                               CAMERA_PITCH_RATE * (*camera_sensitivity) * FRAME_DELTA_SECONDS;
             player_look(player, -look_yaw, look_pitch);
             player_move_camera(player, world, forward, strafe,
                                FRAME_DELTA_SECONDS);
@@ -176,6 +239,11 @@ int main(int argc, char *argv[])
     u16 previous_buttons[PAD_COUNT] = {0xffff, 0xffff};
     int creative[PAD_COUNT] = {0, 0};
     int inventory_open[PAD_COUNT] = {0, 0};
+    int menu_open[PAD_COUNT] = {0, 0};
+    int settings_open[PAD_COUNT] = {0, 0};
+    float menu_cursor_x[PAD_COUNT] = {160.0f, 160.0f};
+    float menu_cursor_y[PAD_COUNT] = {112.0f, 112.0f};
+    float camera_sensitivity[PAD_COUNT] = {1.0f, 1.0f};
     int pad_open[PAD_COUNT] = {0, 0};
     int joined[PAD_COUNT] = {1, 0};
     int name_editing[PAD_COUNT] = {0, 0};
@@ -232,9 +300,12 @@ int main(int argc, char *argv[])
             if (!pad_open[port]) continue;
             process_controller(
                 port, &players[port], &previous_buttons[port],
-                &creative[port], &inventory_open[port], &game_world,
+                &creative[port], &inventory_open[port],
+                &menu_open[port], &settings_open[port],
+                &menu_cursor_x[port], &menu_cursor_y[port],
+                &camera_sensitivity[port], &game_world,
                 &profiles, joined, name_editing, draft_names, selected_chars);
-            if (!name_editing[port])
+            if (!name_editing[port] && !menu_open[port])
                 player_update_physics(&players[port], FRAME_DELTA_SECONDS);
         }
 
@@ -250,8 +321,9 @@ int main(int argc, char *argv[])
         }
 
         voxel_renderer_draw(gs, &game_world, players,
-                            creative, inventory_open, draft_names,
-                            name_editing, selected_chars, player_count);
+                            creative, inventory_open, menu_open, settings_open,
+                            menu_cursor_x, menu_cursor_y, camera_sensitivity,
+                            draft_names, name_editing, selected_chars, player_count);
         DelayThread(16000);
     }
     return 0;
