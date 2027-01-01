@@ -32,7 +32,7 @@ An original voxel sandbox project targeting real PlayStation 2 hardware. This is
 - Mesh generation checks neighboring loaded chunks, so solid blocks on chunk edges no longer emit internal faces.
 - Negative world coordinates use floor-based chunk mapping.
 
-The active world is a bounded 5 × 5 chunk window, not an infinitely stored world. Two players share one world; their positions, camera angles, hotbars, and inventories are separate. The second controller is detected at startup and its presence controls whether the renderer uses one full-screen view or two split-screen views. The renderer uses distance, view-cone, back-face, and opaque-wall ray checks to avoid submitting most irrelevant faces. Unloaded neighbors at the edge of the cache are treated as air; persistent edits and background chunk generation are not implemented. This is a PS2-scale voxel sandbox foundation, not a full Minecraft PC equivalent.
+The active world is a bounded 5 × 5 chunk window, not an infinitely stored world. Two players share one world; their positions, camera angles, hotbars, and inventories are separate. Controller 2 is detected at startup but remains a spectator/unjoined slot until player 1 presses Start; then the renderer uses two split-screen views. The renderer uses distance, view-cone, back-face, and opaque-wall ray checks to avoid submitting most irrelevant faces. Unloaded neighbors at the edge of the cache are treated as air; persistent edits and background chunk generation are not implemented. This is a PS2-scale voxel sandbox foundation, not a full Minecraft PC equivalent.
 
 ## Controls
 
@@ -45,7 +45,7 @@ The active world is a bounded 5 × 5 chunk window, not an infinitely stored worl
 - While inventory is open, D-pad moves that player's inventory cursor; the other player keeps playing.
 - Cross: swap the cursor slot with the selected hotbar slot.
 - Select: toggle Survival / Creative.
-- Start: return to the spawn tile without deleting items.
+- Start (player 1): invite controller 2 into the current map; Start in the name editor confirms the profile.
 
 ## Build requirements
 
