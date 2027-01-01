@@ -294,6 +294,11 @@ static void draw_inventory_ui(
     GSGLOBAL *gs,
     const Player *player,
     int inventory_open,
+    int menu_open,
+    int settings_open,
+    float menu_cursor_x,
+    float menu_cursor_y,
+    float camera_sensitivity,
     float viewport_left,
     float viewport_width,
     float viewport_height)
@@ -328,6 +333,95 @@ static void draw_inventory_ui(
         draw_inventory_slot(gs, &player->inventory[i], sx, hotbar_y,
                             player->selected_hotbar == i);
     }
+}
+
+static void draw_menu_ui(
+    GSGLOBAL *gs, int settings_open, float cursor_x, float cursor_y,
+    float viewport_left, float viewport_width, float viewport_height,
+    float sensitivity)
+{
+    float panel_width = 160.0f;
+    float panel_height = 145.0f;
+    float x = viewport_left + (viewport_width - panel_width) * 0.5f;
+    float y = (viewport_height - panel_height) * 0.5f;
+    float bx = x + 18.0f;
+    u64 white = GS_SETREG_RGBAQ(245,245,245,0x80,0);
+    u64 muted = GS_SETREG_RGBAQ(155,165,180,0x80,0);
+    u64 gold = GS_SETREG_RGBAQ(188,145,45,0x80,0);
+    int i;
+    ui_rect(gs,x,y,panel_width,panel_height,
+            GS_SETREG_RGBAQ(19,24,34,0x80,0));
+    ui_rect(gs,x+7,y+7,panel_width-14,1,gold);
+    if (!settings_open) {
+        /* MAIN */
+        draw_small_char(gs,'M',x+13,y+15,white);
+        draw_small_char(gs,'A',x+21,y+15,white);
+        draw_small_char(gs,'I',x+29,y+15,white);
+        draw_small_char(gs,'N',x+37,y+15,white);
+        ui_rect(gs,bx,y+36,124,22,muted);
+        ui_rect(gs,bx+2,y+38,120,18,GS_SETREG_RGBAQ(45,53,67,0x80,0));
+        draw_small_char(gs,'R',bx+8,y+44,white);
+        draw_small_char(gs,'E',bx+16,y+44,white);
+        draw_small_char(gs,'S',bx+24,y+44,white);
+        draw_small_char(gs,'U',bx+32,y+44,white);
+        draw_small_char(gs,'M',bx+40,y+44,white);
+        draw_small_char(gs,'E',bx+48,y+44,white);
+        ui_rect(gs,bx,y+66,124,22,muted);
+        ui_rect(gs,bx+2,y+68,120,18,GS_SETREG_RGBAQ(45,53,67,0x80,0));
+        draw_small_char(gs,'S',bx+8,y+74,white);
+        draw_small_char(gs,'E',bx+16,y+74,white);
+        draw_small_char(gs,'T',bx+24,y+74,white);
+        draw_small_char(gs,'T',bx+32,y+74,white);
+        draw_small_char(gs,'I',bx+40,y+74,white);
+        draw_small_char(gs,'N',bx+48,y+74,white);
+        draw_small_char(gs,'G',bx+56,y+74,white);
+        draw_small_char(gs,'S',bx+64,y+74,white);
+    } else {
+        draw_small_char(gs,'S',x+13,y+15,white);
+        draw_small_char(gs,'E',x+21,y+15,white);
+        draw_small_char(gs,'T',x+29,y+15,white);
+        draw_small_char(gs,'T',x+37,y+15,white);
+        draw_small_char(gs,'I',x+45,y+15,white);
+        draw_small_char(gs,'N',x+53,y+15,white);
+        draw_small_char(gs,'G',x+61,y+15,white);
+        ui_rect(gs,bx,y+36,124,22,muted);
+        ui_rect(gs,bx+2,y+38,120,18,GS_SETREG_RGBAQ(45,53,67,0x80,0));
+        draw_small_char(gs,'-',bx+9,y+44,white);
+        draw_small_char(gs,'S',bx+25,y+44,white);
+        draw_small_char(gs,'E',bx+33,y+44,white);
+        draw_small_char(gs,'N',bx+41,y+44,white);
+        draw_small_char(gs,'S',bx+49,y+44,white);
+        draw_small_char(gs,'I',bx+57,y+44,white);
+        draw_small_char(gs,'T',bx+65,y+44,white);
+        draw_small_char(gs,'I',bx+73,y+44,white);
+        draw_small_char(gs,'V',bx+81,y+44,white);
+        draw_small_char(gs,'E',bx+89,y+44,white);
+        ui_rect(gs,bx,y+66,124,22,muted);
+        ui_rect(gs,bx+2,y+68,120,18,GS_SETREG_RGBAQ(45,53,67,0x80,0));
+        draw_small_char(gs,'+',bx+9,y+74,white);
+        draw_small_char(gs,'S',bx+25,y+74,white);
+        draw_small_char(gs,'E',bx+33,y+74,white);
+        draw_small_char(gs,'N',bx+41,y+74,white);
+        draw_small_char(gs,'S',bx+49,y+74,white);
+        draw_small_char(gs,'I',bx+57,y+74,white);
+        draw_small_char(gs,'T',bx+65,y+74,white);
+        draw_small_char(gs,'I',bx+73,y+74,white);
+        draw_small_char(gs,'V',bx+81,y+74,white);
+        draw_small_char(gs,'E',bx+89,y+74,white);
+        ui_rect(gs,bx,y+96,124,22,muted);
+        ui_rect(gs,bx+2,y+98,120,18,GS_SETREG_RGBAQ(45,53,67,0x80,0));
+        draw_small_char(gs,'B',bx+8,y+104,white);
+        draw_small_char(gs,'A',bx+16,y+104,white);
+        draw_small_char(gs,'C',bx+24,y+104,white);
+        draw_small_char(gs,'K',bx+32,y+104,white);
+        /* Tiny sensitivity meter: 0..2.5 represented by ten cells. */
+        for (i=0;i<10;i++)
+            ui_rect(gs,x+22+i*11,y+125,8,4,
+                ((float)i < sensitivity*4.0f) ? gold : muted);
+    }
+    /* White cross cursor with a small center point. */
+    ui_rect(gs,viewport_left+cursor_x-4, cursor_y, 9, 1, white);
+    ui_rect(gs,viewport_left+cursor_x, cursor_y-4, 1, 9, white);
 }
 
 static void draw_crosshair(GSGLOBAL *gs, float center_x, float center_y)
@@ -397,6 +491,10 @@ static void draw_player_view(
     }
     draw_inventory_ui(gs, player, inventory_open,
                       viewport_left, viewport_width, (float)gs->Height);
+    if (menu_open)
+        draw_menu_ui(gs, settings_open, menu_cursor_x, menu_cursor_y,
+                     viewport_left, viewport_width, (float)gs->Height,
+                     camera_sensitivity);
     if (name_editing)
         draw_name_entry_ui(gs, draft_name, selected_char,
                            viewport_left, viewport_width, (float)gs->Height);
@@ -437,6 +535,11 @@ void voxel_renderer_draw(
     const Player players[2],
     const int creative[2],
     const int inventory_open[2],
+    const int menu_open[2],
+    const int settings_open[2],
+    const float menu_cursor_x[2],
+    const float menu_cursor_y[2],
+    const float camera_sensitivity[2],
     const char draft_names[2][PROFILE_NAME_LENGTH + 1],
     const int name_editing[2],
     const int selected_chars[2],
@@ -456,8 +559,10 @@ void voxel_renderer_draw(
         float left = (float)i * half_width;
         (void)creative[i];
         draw_player_view(gs, world, &players[i], inventory_open[i],
-                         left, half_width, draft_names[i],
-                         name_editing[i], selected_chars[i]);
+                         menu_open[i], settings_open[i],
+                         menu_cursor_x[i], menu_cursor_y[i],
+                         camera_sensitivity[i], left, half_width,
+                         draft_names[i], name_editing[i], selected_chars[i]);
     }
 
     if (player_count == 2) {
