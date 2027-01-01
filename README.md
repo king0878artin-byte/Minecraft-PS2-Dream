@@ -79,25 +79,26 @@ The PS2 has 32 MB of main RAM and 4 MB of embedded graphics memory. The current 
 
 ## Roadmap
 
-1. [x] Project foundation and controller polling.
+1. [x] Project foundation and DualShock 2 polling.
 2. [x] Deterministic chunk generation and visible-face extraction.
-3. [x] Graphics initialization and an isometric colored voxel scene.
-4. [x] Basic grid movement and terrain-height following.
-5. [x] Basic block placement/removal and Survival/Creative toggle.
-6. [x] 36-slot inventory data model and nine-slot hotbar selection.
-7. [x] Visible hotbar/inventory UI, stack counts, slot cursor, and item swapping.
-8. [x] Deterministic cave pockets, ores, trees, and starter house generation.
+3. [x] Graphics initialization and an isometric colored-voxel scene.
+4. [x] Grid movement and terrain-height following.
+5. [x] Block placement/removal and Survival/Creative toggle.
+6. [x] 36-slot inventory data model and nine-slot hotbar.
+7. [x] Visible hotbar/inventory UI, stack counts, and item swapping.
+8. [x] Caves, ores, trees, and starter-house generation.
 9. [x] Jumping and basic gravity update.
-10. [x] Four-direction block targeting and targeted mining/placement.
-11. [ ] True first-person perspective camera, smooth analog movement, and camera-based 3D targeting.
-12. [ ] Two players on one PS2, separate controllers, split-screen viewports, and independent inventories.
-13. [ ] Survival health, hunger, hostile mobs, and combat.
-14. [ ] Larger villages, strongholds, and portal structures.
-13. [x] Bounded 3 × 3 chunk cache and world-coordinate movement.
-14. [x] Neighbor-aware mesh culling across loaded chunk boundaries.\n15. [ ] Gradual chunk generation and outer-cache boundary handling.
-16. [ ] Save/load system.
-17. [ ] Nether/End-style dimensions and additional systems.
-18. [ ] Performance profiling and testing on real PS2 hardware.
+10. [x] Four-direction targeting and targeted mining/placement.
+11. [x] Cached neighbor-chunk lookups and chunk-boundary face culling.
+12. [x] Distance, view-cone, back-face, and opaque-wall ray culling.
+13. [ ] True first-person perspective camera, smooth analog movement, and camera-based 3D targeting.
+14. [ ] Two local players, two controller ports, split-screen viewports, and independent inventories.
+15. [ ] Survival health, hunger, hostile mobs, and combat.
+16. [ ] Larger villages, strongholds, and portal structures.
+17. [ ] Gradual chunk generation and outer-cache boundary handling.
+18. [ ] Save/load system.
+19. [ ] Nether/End-style dimensions and additional systems.
+20. [ ] Performance profiling and testing on real PS2 hardware.
 
 ## Project layout
 
@@ -106,11 +107,11 @@ src/main.c       PS2 entry point, controller input, and game-mode handling
 src/world.h      Chunk and block definitions
 src/world.c      Terrain generation and bounded chunk-cache management
 src/mesh.h       Visible-face interface
-src/mesh.c       Neighbor checks and visible-face extraction
+src/mesh.c       Fast neighbor checks, view filtering, and wall-occlusion tests
 src/player.h     Player, 36-slot inventory, and hotbar definitions
 src/player.c     Grid movement, inventory stacks, and block editing
 src/renderer.h   gsKit renderer interface
-src/renderer.c   Isometric voxel scene and inventory HUD
+src/renderer.c   Isometric voxel scene, visibility filters, and inventory HUD
 Makefile         PS2SDK + gsKit build rules
 ```
 
