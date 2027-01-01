@@ -22,6 +22,7 @@ typedef struct {
     s32 chunk_x;
     s32 chunk_z;
     u8 blocks[CHUNK_VOLUME];
+    u8 visible_faces[CHUNK_VOLUME]; /* six face bits, rebuilt only after edits */
 } Chunk;
 
 typedef struct {
