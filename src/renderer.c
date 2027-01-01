@@ -169,15 +169,12 @@ void voxel_renderer_draw(
     int pan_y)
 {
     RenderContext ctx;
-    u32 face_count = 0;
-
     ctx.gs = gs;
     ctx.center_x = (float)gs->Width * 0.5f + (float)pan_x;
     ctx.center_y = (float)gs->Height * 0.52f + (float)pan_y;
 
     gsKit_clear(gs, GS_SETREG_RGBAQ(92, 150, 205, 0x80, 0));
-    face_count = chunk_build_visible_faces(chunk, render_visible_face, &ctx);
-    (void)face_count;
+    chunk_build_visible_faces(chunk, render_visible_face, &ctx);
 
     gsKit_queue_exec(gs);
     gsKit_sync_flip(gs);
