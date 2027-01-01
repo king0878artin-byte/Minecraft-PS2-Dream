@@ -35,6 +35,30 @@ static float stick_axis(unsigned char value, int invert)
     return (float)centered / (float)(127 - STICK_DEADZONE);
 }
 
+static int configure_controller_analog(int port)
+{
+    int attempt;
+    int state;
+
+    /* libpad requires a ready pad before its main analog mode is selected. */
+    for (attempt = 0; attempt < 100; ++attempt) {
+        state = padGetState(port, 0);
+        if (state == PAD_STATE_STABLE || state == PAD_STATE_FINDCTP1) break;
+        DelayThread(10000);
+    }
+    if (attempt == 100) return 0;
+
+    padSetMainMode(port, 0, PAD_MMODE_DUALSHOCK, PAD_MMODE_LOCK);
+
+    for (attempt = 0; attempt < 100; ++attempt) {
+        state = padGetState(port, 0);
+        if (state == PAD_STATE_STABLE || state == PAD_STATE_FINDCTP1)
+            return 1;
+        DelayThread(10000);
+    }
+    return 0;
+}
+
 static void process_controller(
     int port,
     Player *player,
