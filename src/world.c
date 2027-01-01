@@ -323,6 +323,9 @@ int world_update_center(World *world, s32 center_x, s32 center_z)
     if (world->initialized && world->center_chunk_x == center_x &&
         world->center_chunk_z == center_z) return 0;
 
+    /* Flush edited chunks before any cache slot can be recycled. */
+    if (map_storage_is_ready() && !map_storage_flush(world)) return -1;
+
     for (dz = -WORLD_CACHE_RADIUS; dz <= WORLD_CACHE_RADIUS; ++dz) {
         for (dx = -WORLD_CACHE_RADIUS; dx <= WORLD_CACHE_RADIUS; ++dx) {
             s32 wanted_x = center_x + dx;
