@@ -4,11 +4,11 @@ An original voxel sandbox project targeting real PlayStation 2 hardware. This is
 
 ## Current implementation
 
-**Milestone 6 – Inventory UI and expanded procedural terrain**
+**Milestone 7 – Bounded 3 × 3 chunk streaming**
 
 - PS2SDK homebrew project and ELF build target.
 - DualShock 2 polling through `libpad`.
-- Deterministic 16 × 32 × 16 voxel chunk.
+- Deterministic 16 × 32 × 16 voxel chunks, with a fixed 3 × 3 cache (nine chunks / 72 KiB of block IDs).
 - Grass, dirt, stone, coal, iron, gold, diamond, wood, leaves, planks, sand, and bedrock blocks.
 - Deterministic underground cave pockets and depth-based ore generation.
 - Procedural trees and two small original wooden starter houses in the origin chunk.
@@ -18,8 +18,11 @@ An original voxel sandbox project targeting real PlayStation 2 hardware. This is
 - Survival starts with an empty inventory. Breaking a block collects its type; placing consumes the selected stack.
 - Creative placement does not consume inventory and can place dirt when the selected slot is empty.
 - Returning to spawn with Start preserves the inventory.
+- Player coordinates are world coordinates; crossing chunk borders updates a reusable nine-chunk cache.
+- Nearby chunks are rendered together; chunks outside the active 3 × 3 area are released and regenerated deterministically when needed.
+- Negative world coordinates use floor-based chunk mapping.
 
-The world is still a single chunk. The camera and interaction are still grid/isometric, and block breaking targets the top block in the player's current column. This is a foundation, not yet a full Minecraft-equivalent feature set.
+The active world is a bounded 3 × 3 chunk window, not an infinitely stored world. The camera and interaction are still grid/isometric, and block breaking targets the top block in the player's current column. Chunk-edge faces currently treat unloaded/out-of-chunk neighbors as air, so seams may be visible. This is a foundation, not yet a full Minecraft-equivalent feature set.
 
 ## Controls
 
@@ -53,7 +56,8 @@ This repository update has not been compiled against a local PS2SDK/gsKit instal
 
 ## Current limitations
 
-- One 16 × 32 × 16 chunk only; no chunk streaming or infinite exploration yet.
+- Nine chunks are cached at once; no save/load, distant-world persistence, or background generation yet.
+- Chunk regeneration happens synchronously when crossing a chunk boundary and may cause a frame-time spike.
 - Cave pockets and ores are generated, but there is no tunnel navigation or mining tool system.
 - Starter houses are simple procedural structures, not a complete village simulation.
 - No mobs, health, hunger, crafting, furnaces, redstone, water/lava simulation, portals, Nether, or End yet.
@@ -79,17 +83,18 @@ The PS2 has 32 MB of main RAM and 4 MB of embedded graphics memory. The current 
 10. [ ] Directional block targeting and mining progression.
 11. [ ] Survival health, hunger, hostile mobs, and combat.
 12. [ ] Larger villages, strongholds, and portal structures.
-13. [ ] Neighbor-aware chunk streaming with a strict memory budget.
-14. [ ] Save/load system.
-15. [ ] Nether/End-style dimensions and additional systems.
-16. [ ] Performance profiling and testing on real PS2 hardware.
+13. [x] Bounded 3 × 3 chunk cache and world-coordinate movement.
+14. [ ] Neighbor-aware mesh culling, asynchronous/gradual chunk generation, and seam-free boundaries.
+15. [ ] Save/load system.
+16. [ ] Nether/End-style dimensions and additional systems.
+17. [ ] Performance profiling and testing on real PS2 hardware.
 
 ## Project layout
 
 ```text
 src/main.c       PS2 entry point, controller input, and game-mode handling
 src/world.h      Chunk and block definitions
-src/world.c      Terrain, cave, ore, tree, and starter-house generation
+src/world.c      Terrain generation and bounded chunk-cache management
 src/mesh.h       Visible-face interface
 src/mesh.c       Neighbor checks and visible-face extraction
 src/player.h     Player, 36-slot inventory, and hotbar definitions
