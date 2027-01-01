@@ -1,3 +1,5 @@
+#define NEWLIB_PORT_AWARE
+
 #include "profiles.h"
 
 #include <tamtypes.h>
