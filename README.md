@@ -4,11 +4,11 @@ An original voxel sandbox project targeting real PlayStation 2 hardware. This is
 
 ## Current implementation
 
-**Milestone 14 – first-person local co-op and render optimization**
+**Milestone 15 – USB chunk persistence foundation and in-game Cheats toggle**
 
 - PS2SDK homebrew project and ELF build target.
 - DualShock 2 polling through `libpad`, with independent input state for controller ports 0 and 1.
-- Deterministic 16 × 32 × 16 voxel chunks, with a fixed 5 × 5 cache (25 chunks / 200 KiB of block IDs plus 200 KiB of cached face masks).
+- Deterministic 16 × 32 × 16 voxel chunks, with a fixed 5 × 5 RAM cache (25 chunks / 200 KiB of block IDs plus 200 KiB of cached face masks); modified chunks are stored individually on the USB drive and reloaded when they return to the active cache.
 - Grass, dirt, stone, coal, iron, gold, diamond, wood, leaves, planks, sand, and bedrock blocks.
 - Deterministic underground cave pockets and depth-based ore generation.
 - Procedural trees and two small original wooden starter houses in the origin chunk.
@@ -32,7 +32,7 @@ An original voxel sandbox project targeting real PlayStation 2 hardware. This is
 - Mesh generation checks neighboring loaded chunks, so solid blocks on chunk edges no longer emit internal faces.
 - Negative world coordinates use floor-based chunk mapping.
 
-The active world is a bounded 5 × 5 chunk window, not an infinitely stored world. Two players share one world; their positions, camera angles, hotbars, and inventories are separate. Controller 2 is detected at startup but remains a spectator/unjoined slot until player 1 presses Start; then the renderer uses two split-screen views. The renderer uses distance, view-cone, back-face, and opaque-wall ray checks to avoid submitting most irrelevant faces. Unloaded neighbors at the edge of the cache are treated as air; persistent edits and background chunk generation are not implemented. This is a PS2-scale voxel sandbox foundation, not a full Minecraft PC equivalent.
+The active RAM window remains 5 × 5 chunks, but modified chunks are now written to separate files under mass:/DREAM/WORLDS/W00 and loaded again when the player returns to those coordinates. This allows the horizontal world to grow beyond the RAM cache, subject to available USB space and the PS2 file-system driver. Two players share one world; their positions, camera angles, hotbars, and inventories are separate. Controller 2 is detected at startup but remains unjoined until player 1 presses Start. This is still a PS2-scale voxel sandbox foundation, not a full Minecraft PC equivalent.
 
 ## Controls
 
@@ -46,7 +46,7 @@ The active world is a bounded 5 × 5 chunk window, not an infinitely stored worl
 - Cross: add the highlighted character in the name editor, or swap inventory slots while inventory is open.\n- Square: delete the last character while editing a name.\n- R3: activate the selected inventory slot swap; right stick moves the inventory selection cursor.
 - L3: open or close the current player's independent in-game menu.
 - While the menu is open, the right stick moves that player's on-screen pointer and R3 clicks.
-- The menu has Resume, Settings, and Save World. Save World writes the active 5 × 5 chunk cache, both player states, inventories, and game modes to the first memory card.
+- The menu has Resume, Settings, and Save World. Save World flushes modified chunks to the active USB world. Settings includes a per-player Cheats toggle; when enabled, Select can switch that player's Survival / Creative mode.
 - Select: toggle Survival / Creative.
 - Start (player 1): invite controller 2 into the current map; Start in the name editor confirms the profile.
 
@@ -56,7 +56,7 @@ The active world is a bounded 5 × 5 chunk window, not an infinitely stored worl
 - gsKit and dmaKit installed under `$(PS2DEV)/gsKit`.
 - `PS2SDK` and `PS2DEV` environment variables set.
 
-The Makefile adds the gsKit include and library paths and links `-lgskit -ldmakit -ldebug -lpad -lmc -lm`.
+The Makefile adds the gsKit include and library paths and links `-lgskit -ldmakit -ldebug -lpad -lmc -lm`. Player-name profiles still use `mc0:/DREAMPRF.DAT`; world chunks use the USB `mass:` filesystem.
 
 Build from the repository root:
 
@@ -68,14 +68,14 @@ Expected output: `build/MinecraftPS2Dream.elf`.
 
 The host logic tests cover world generation, streaming, inventory, camera movement, view filtering, and ray occlusion. The PS2-specific `main.c`, `renderer.c`, and memory-card profile code have not yet been compiled against a local PS2SDK/gsKit installation or tested on a physical console. Two-controller detection, scissor-based split-screen, memory-card save behavior, and the GS depth behavior therefore still require an actual PS2 build and hardware test.
 
-## Current limitations
+## USB storage notes\n\n- The game expects uLaunchELF to have exposed the flash drive as `mass:` when the ELF starts. The code creates `mass:/DREAM/WORLDS/` and uses one file per modified chunk. If the drive is not mounted or writes are unsupported, world persistence is unavailable and the game reports a temporary session in its debug text.\n- FAT32 supports the selected path layout, but PS2 USB write support depends on the IOP mass-storage driver and the flash drive. Back up important USB files before testing.\n- The map metadata backend has ten numbered world slots and create/delete functions, but the graphical map manager is not wired into the startup flow yet. The current startup automatically selects slot 1 (`W00`).\n\n## Current limitations
 
-- Twenty-five chunks are cached at once; world/chunk save-load and distant-world persistence are not implemented yet.
+- The world manager still needs its title-screen interface for creating, naming, selecting, and deleting the ten slots.
 - Chunk regeneration happens synchronously when crossing a chunk boundary and may cause a frame-time spike.
 - Cave pockets and ores are generated, but there is no tunnel navigation or mining tool system.
 - Starter houses are simple procedural structures, not a complete village simulation.
 - No mobs, health, hunger, crafting, furnaces, redstone, water/lava simulation, portals, Nether, or End yet.
-- The active 5 × 5 chunk cache, both player states, inventories, and Survival/Creative modes can be saved to the first memory card through Save World. This is a bounded snapshot, not an unlimited world archive.
+- USB chunk files preserve edited terrain across cache eviction. Player positions, inventories, and game settings are not yet stored with each world. A world-selection screen and delete confirmation are still pending.
 - There is no animated player body model yet. Camera targeting uses sampled voxel rays; sub-voxel collision is still simplified.
 - The current menu is an in-game overlay, not a title screen or full graphical settings suite; audio, resolution, and video options are not implemented.
 - Ray-based occlusion checks reduce hidden-face submissions, but their CPU cost must be profiled on a real PS2; distance and view-cone rejection run first to limit the number of rays.
@@ -121,7 +121,7 @@ src/mesh.h       Visible-face interface
 src/mesh.c       Cached face-mask rendering, view filtering, and wall-occlusion tests
 src/player.h     Player, 36-slot inventory, and hotbar definitions
 src/player.c     First-person movement, camera rays, inventory stacks, and block editing
-src/savegame.c   Memory-card save/load for the active world cache and players
+src/map_storage.c  FAT32 USB map metadata and per-chunk save/load
 src/renderer.h   gsKit renderer interface
 src/renderer.c   Perspective first-person renderer, split-screen viewports, and per-player HUD
 Makefile         PS2SDK + gsKit build rules
@@ -134,12 +134,12 @@ All project code and assets should be original. Do not add Minecraft source code
 
 ## Player profiles and local join flow
 
-- The profile backend stores two fixed-length player names in `mc0:/DREAMPRF.DAT` on the first memory card.
+- The profile backend stores two fixed-length player names in `mc0:/DREAMPRF.DAT` on the first memory card. World data is separate and goes to `mass:/DREAM/WORLDS/`.
 - The save file includes a version marker and checksum; invalid or incomplete data is rejected instead of being treated as a valid profile.
 - Player 1 is prompted for a name on first launch. Player 1 can press Start while controller 2 is connected to invite player 2. Player 2 is only added to the split-screen session after that join request.
 - Each controller owns its own name-entry state. D-pad selects a character, Cross appends it, Square deletes the last character, and Start confirms and saves the name.
 - In the inventory, the right stick moves the slot cursor and R3 activates the selected-slot swap. In normal gameplay, the right stick remains the camera control.
-- L3 opens a per-player pause/settings panel. Its pointer is controlled by that player's right stick and clicked with R3. Resume closes only that player's menu; Settings adjusts their camera sensitivity independently.
+- L3 opens a per-player pause/settings panel. Its pointer is controlled by that player's right stick and clicked with R3. Resume closes only that player's menu; Settings adjusts camera sensitivity and toggles Cheats independently. When Cheats is on, Select switches that player's Survival / Creative mode.
 - If the memory card cannot be initialized or written, the game continues for the current session, but the name will not survive a power cycle.
 
 **Important implementation note:** the profile file I/O and join/name-entry state are implemented in source, but the custom on-screen name-entry keyboard and mouse cursor are still pending. Until that renderer work is added, the current source state should be treated as an in-progress milestone, not a finished playable UI.
