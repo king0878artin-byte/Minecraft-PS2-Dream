@@ -43,7 +43,9 @@ The active RAM window remains 5 × 5 chunks, but modified chunks are now written
 - L2 / R2: select the previous / next hotbar slot.
 - Triangle: open or close the inventory.
 - While inventory is open, D-pad moves that player's inventory cursor; the other player keeps playing.
-- Cross: add the highlighted character in the name editor, or swap inventory slots while inventory is open.\n- Square: delete the last character while editing a name.\n- R3: activate the selected inventory slot swap; right stick moves the inventory selection cursor.
+- Cross: add the highlighted character in the name editor, or swap inventory slots while inventory is open.
+- Square: delete the last character while editing a name.
+- R3: activate the selected inventory slot swap; right stick moves the inventory selection cursor.
 - L3: open or close the current player's independent in-game menu.
 - While the menu is open, the right stick moves that player's on-screen pointer and R3 clicks.
 - The menu has Resume, Settings, and Save World. Save World flushes modified chunks to the active USB world. Settings includes a per-player Cheats toggle; when enabled, Select can switch that player's Survival / Creative mode.
@@ -68,7 +70,13 @@ Expected output: `build/MinecraftPS2Dream.elf`.
 
 The host logic tests cover world generation, streaming, inventory, camera movement, view filtering, and ray occlusion. The PS2-specific `main.c`, `renderer.c`, and memory-card profile code have not yet been compiled against a local PS2SDK/gsKit installation or tested on a physical console. Two-controller detection, scissor-based split-screen, memory-card save behavior, and the GS depth behavior therefore still require an actual PS2 build and hardware test.
 
-## USB storage notes\n\n- The game expects uLaunchELF to have exposed the flash drive as `mass:` when the ELF starts. The code creates `mass:/DREAM/WORLDS/` and uses one file per modified chunk. If the drive is not mounted or writes are unsupported, world persistence is unavailable and the game reports a temporary session in its debug text.\n- FAT32 supports the selected path layout, but PS2 USB write support depends on the IOP mass-storage driver and the flash drive. Back up important USB files before testing.\n- The map metadata backend has ten numbered world slots and create/delete functions, but the graphical map manager is not wired into the startup flow yet. The current startup automatically selects slot 1 (`W00`).\n\n## Current limitations
+## USB storage notes
+
+- The game expects uLaunchELF to have exposed the flash drive as `mass:` when the ELF starts. The code creates `mass:/DREAM/WORLDS/` and uses one file per modified chunk. If the drive is not mounted or writes are unsupported, world persistence is unavailable and the game reports a temporary session in its debug text.
+- FAT32 supports the selected path layout, but PS2 USB write support depends on the IOP mass-storage driver and the flash drive. Back up important USB files before testing.
+- The map metadata backend has ten numbered world slots and create/delete functions, but the graphical map manager is not wired into the startup flow yet. The current startup automatically selects slot 1 (`W00`).
+
+## Current limitations
 
 - The world manager still needs its title-screen interface for creating, naming, selecting, and deleting the ten slots.
 - Chunk regeneration happens synchronously when crossing a chunk boundary and may cause a frame-time spike.
