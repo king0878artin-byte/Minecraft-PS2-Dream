@@ -52,7 +52,7 @@ The active RAM window remains 5 × 5 chunks, but modified chunks are now written
 - L3: open or close the current player's independent in-game menu.
 - While the menu is open, the right stick moves that player's on-screen pointer and R3 clicks.
 - The menu has Resume, Settings, and Save World. Save World flushes modified chunks to the active USB world. Settings includes a per-player Cheats toggle; when enabled, Select can switch that player's Survival / Creative mode.
-- Select: toggle Survival / Creative.
+- Select: toggle Survival / Creative only while Cheats is enabled in Settings.
 - Start (player 1): invite controller 2 into the current map; Start in the name editor confirms the profile.
 
 ## Build requirements
@@ -77,7 +77,7 @@ The host logic tests cover world generation, streaming, inventory, camera moveme
 
 - The game expects uLaunchELF to have exposed the flash drive as `mass:` when the ELF starts. The code creates `mass:/DREAM/WORLDS/` and uses one file per modified chunk. If the drive is not mounted or writes are unsupported, world persistence is unavailable and the game reports a temporary session in its debug text.
 - FAT32 supports the selected path layout, but PS2 USB write support depends on the IOP mass-storage driver and the flash drive. Back up important USB files before testing.
-- The startup map manager lists ten numbered world slots. D-pad selects a saved world, Cross or Start loads it, Triangle creates a new Survival/Creative world, and Square opens a delete confirmation (Cross confirms, Circle cancels). New worlds receive default names such as `WORLD 01`.
+- The startup text-based map manager lists ten numbered world slots. D-pad selects a saved world, Cross or Start loads it, Triangle creates a new Survival/Creative world, and Square opens a delete confirmation (Cross confirms, Circle cancels). New worlds receive default names such as `WORLD 01`.
 
 ## Current limitations
 
@@ -86,7 +86,7 @@ The host logic tests cover world generation, streaming, inventory, camera moveme
 - Cave pockets and ores are generated, but there is no tunnel navigation or mining tool system.
 - Starter houses are simple procedural structures, not a complete village simulation.
 - No mobs, health, hunger, crafting, furnaces, redstone, water/lava simulation, portals, Nether, or End yet.
-- USB chunk files preserve edited terrain across cache eviction. Player positions, inventories, and game settings are not yet stored with each world. A world-selection screen and delete confirmation are still pending.
+- USB chunk files preserve edited terrain across cache eviction. Player positions, inventories, and per-player settings are not yet stored with each world.
 - There is no animated player body model yet. Camera targeting uses sampled voxel rays; sub-voxel collision is still simplified.
 - The current menu is an in-game overlay, not a title screen or full graphical settings suite; audio, resolution, and video options are not implemented.
 - Ray-based occlusion checks reduce hidden-face submissions, but their CPU cost must be profiled on a real PS2; distance and view-cone rejection run first to limit the number of rays.
