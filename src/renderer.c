@@ -326,7 +326,7 @@ void voxel_renderer_draw(
     for (i = 0; i < WORLD_CACHE_COUNT; ++i) {
         ctx.chunk_x = world->chunks[i].chunk_x;
         ctx.chunk_z = world->chunks[i].chunk_z;
-        world_build_visible_faces(world, &world->chunks[i], render_visible_face, &ctx);
+        world_build_visible_faces_view(world, &world->chunks[i], &view, render_visible_face, &ctx);
     }
 
     draw_quad(&ctx,
