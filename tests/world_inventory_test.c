@@ -217,6 +217,39 @@ static void test_two_player_state_is_independent(void)
     assert(second.inventory[0].count == 0);
 }
 
+
+static void test_camera_orientation_and_coop(void)
+{
+    World world;
+    Player first, second;
+    float fx, fy, fz;
+    float second_x, second_z, second_yaw;
+
+    world_init(&world, 0, 0);
+    player_init(&first, &world, 8, 8);
+    player_init(&second, &world, 12, 8);
+
+    player_get_camera_forward(&first, &fx, &fy, &fz);
+    assert(fx > -0.001f && fx < 0.001f);
+    assert(fy > -0.001f && fy < 0.001f);
+    assert(fz < -0.99f);
+
+    second_x = second.pos_x;
+    second_z = second.pos_z;
+    second_yaw = second.yaw;
+
+    player_look(&first, 0.25f, 0.10f);
+    player_move_camera(&first, &world, 1.0f, 0.0f, 0.01f);
+    assert(first.pos_z < 8.5f);
+    assert(second.pos_x == second_x && second.pos_z == second_z);
+    assert(second.yaw == second_yaw);
+
+    assert(player_add_item(&first, BLOCK_DIAMOND_ORE, 3));
+    assert(first.inventory[0].item == BLOCK_DIAMOND_ORE);
+    assert(first.inventory[0].count == 3);
+    assert(second.inventory[0].count == 0);
+}
+
 static void test_inventory_and_player(void)
 {
     World world;
@@ -254,7 +287,7 @@ int main(void)
     test_directional_block_targeting();
     test_view_cone_culling();
     test_wall_occlusion_ray();
-    test_two_player_state_is_independent();
+    test_camera_orientation_and_coop();
     test_inventory_and_player();
     puts("World, streaming, inventory, physics, targeting and occlusion tests passed.");
     return 0;
