@@ -1,4 +1,5 @@
 #include "world.h"
+#include "map_storage.h"
 
 static u32 mix_hash(u32 value)
 {
@@ -140,6 +141,7 @@ void chunk_generate(Chunk *chunk, s32 chunk_x, s32 chunk_z)
     int x, y, z;
     chunk->chunk_x = chunk_x;
     chunk->chunk_z = chunk_z;
+    chunk->dirty = 0;
 
     for (z = 0; z < CHUNK_SIZE_Z; ++z) {
         for (x = 0; x < CHUNK_SIZE_X; ++x) {
@@ -339,7 +341,13 @@ int world_update_center(World *world, s32 center_x, s32 center_z)
                     if (!used[i]) { found = i; break; }
                 }
                 if (found >= 0) {
-                    chunk_generate(&world->chunks[found], wanted_x, wanted_z);
+                    Chunk *slot = &world->chunks[found];
+                    if (slot->dirty && slot->chunk_x != 0x7fffffff &&
+                        map_storage_is_ready())
+                        (void)map_storage_save_chunk(slot);
+                    chunk_generate(slot, wanted_x, wanted_z);
+                    if (map_storage_is_ready())
+                        (void)map_storage_load_chunk(slot, wanted_x, wanted_z);
                     ++changed;
                 }
             }
@@ -366,6 +374,7 @@ void world_init(World *world, s32 center_chunk_x, s32 center_chunk_z)
     for (i = 0; i < WORLD_CACHE_COUNT; ++i) {
         world->chunks[i].chunk_x = 0x7fffffff;
         world->chunks[i].chunk_z = 0x7fffffff;
+        world->chunks[i].dirty = 0;
     }
     world_update_center(world, center_chunk_x, center_chunk_z);
 }
@@ -390,6 +399,7 @@ int world_set_block(World *world, s32 world_x, int y, s32 world_z, u8 block)
     if (chunk == 0 || y < 0 || y >= CHUNK_SIZE_Y) return 0;
     if (!chunk_set_block(chunk, local_coord(world_x), y, local_coord(world_z), block))
         return 0;
+    chunk->dirty = 1;
     rebuild_near_face_masks(world, world_x, y, world_z);
     return 1;
 }
