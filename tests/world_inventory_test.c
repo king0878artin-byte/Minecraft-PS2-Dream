@@ -2,6 +2,39 @@
 #include <stdio.h>
 #include "world.h"
 #include "player.h"
+#include "mesh.h"
+
+typedef struct {
+    int target_east_face_seen;
+} FaceProbe;
+
+static void probe_face(const VoxelFace *face, void *user_data)
+{
+    FaceProbe *probe = (FaceProbe *)user_data;
+    if (face->x == 15 && face->y == 20 && face->z == 8 &&
+        face->direction == 2) probe->target_east_face_seen = 1;
+}
+
+static void test_chunk_boundary_face_culling(void)
+{
+    World world;
+    const Chunk *left;
+    FaceProbe probe;
+    world_init(&world, 0, 0);
+    assert(world_set_block(&world, 15, 20, 8, BLOCK_STONE));
+    assert(world_set_block(&world, 16, 20, 8, BLOCK_STONE));
+    left = world_find_chunk_const(&world, 0, 0);
+    assert(left != 0);
+    probe.target_east_face_seen = 0;
+    world_build_visible_faces(&world, left, probe_face, &probe);
+    assert(probe.target_east_face_seen == 0);
+
+    assert(world_set_block(&world, 16, 20, 8, BLOCK_AIR));
+    probe.target_east_face_seen = 0;
+    world_build_visible_faces(&world, left, probe_face, &probe);
+    assert(probe.target_east_face_seen == 1);
+}
+
 
 static void test_deterministic_generation(void)
 {
@@ -86,6 +119,7 @@ static void test_inventory_and_player(void)
 
 int main(void)
 {
+    test_chunk_boundary_face_culling();
     test_deterministic_generation();
     test_streaming_cache();
     test_inventory_and_player();
