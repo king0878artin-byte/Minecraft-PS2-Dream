@@ -5,6 +5,7 @@
 #include <libpad.h>
 
 #include "world.h"
+#include "player.h"
 #include "renderer.h"
 
 #define PAD_PORT 0
@@ -17,8 +18,7 @@ static Chunk demo_chunk;
 int main(int argc, char *argv[])
 {
     GSGLOBAL *gs;
-    int pan_x = 0;
-    int pan_y = 0;
+    Player player;
 
     (void)argc;
     (void)argv;
@@ -26,9 +26,10 @@ int main(int argc, char *argv[])
     init_scr();
     scr_clear();
     scr_printf("Minecraft PS2 - Dream Edition\n");
-    scr_printf("Starting voxel scene...\n");
+    scr_printf("Milestone 3: player movement\n");
 
     chunk_generate(&demo_chunk, 0, 0);
+    player_init(&player, &demo_chunk, 8, 8);
 
     padInit(0);
     if (!padPortOpen(PAD_PORT, PAD_SLOT, pad_buffer)) {
@@ -52,18 +53,32 @@ int main(int argc, char *argv[])
 
         if (state == PAD_STATE_STABLE || state == PAD_STATE_FINDCTP1) {
             if (padRead(PAD_PORT, PAD_SLOT, &status) > 0) {
-                if (!(status.btns & PAD_LEFT))  pan_x -= 2;
-                if (!(status.btns & PAD_RIGHT)) pan_x += 2;
-                if (!(status.btns & PAD_UP))    pan_y -= 2;
-                if (!(status.btns & PAD_DOWN))  pan_y += 2;
+                if (!(status.btns & PAD_LEFT)) {
+                    player_move(&player, &demo_chunk, -1, 0);
+                } else if (!(status.btns & PAD_RIGHT)) {
+                    player_move(&player, &demo_chunk, 1, 0);
+                } else if (!(status.btns & PAD_UP)) {
+                    player_move(&player, &demo_chunk, 0, -1);
+                } else if (!(status.btns & PAD_DOWN)) {
+                    player_move(&player, &demo_chunk, 0, 1);
+                }
+
                 if (!(status.btns & PAD_START)) {
-                    pan_x = 0;
-                    pan_y = 0;
+                    player_init(&player, &demo_chunk, 8, 8);
                 }
             }
         }
 
-        voxel_renderer_draw(gs, &demo_chunk, pan_x, pan_y);
+        voxel_renderer_draw(
+            gs,
+            &demo_chunk,
+            player.x,
+            player.z,
+            player.ground_y
+        );
+
+        /* Limit input repeat and leave time for the next video frame. */
+        DelayThread(50000);
     }
 
     return 0;
