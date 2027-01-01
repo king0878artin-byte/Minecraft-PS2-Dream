@@ -43,5 +43,6 @@ const Chunk *world_find_chunk_const(const World *world, s32 chunk_x, s32 chunk_z
 u8 world_get_block(const World *world, s32 world_x, int y, s32 world_z);
 int world_set_block(World *world, s32 world_x, int y, s32 world_z, u8 block);
 int world_find_top_block(const World *world, s32 world_x, s32 world_z);
+void world_rebuild_visibility(World *world);
 
 #endif
