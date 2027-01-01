@@ -419,9 +419,9 @@ static void draw_menu_ui(
         draw_small_char(gs,'I',bx+73,y+74,white);
         draw_small_char(gs,'V',bx+81,y+74,white);
         draw_small_char(gs,'E',bx+89,y+74,white);
-        ui_rect(gs,bx,y+126,124,16,muted);
-        ui_rect(gs,bx+2,y+128,120,12,GS_SETREG_RGBAQ(45,53,67,0x80,0));
-        draw_small_char(gs,'B',bx+8,y+131,white);
+        ui_rect(gs,bx,y+96,124,22,muted);
+        ui_rect(gs,bx+2,y+98,120,18,GS_SETREG_RGBAQ(45,53,67,0x80,0));
+        draw_small_char(gs,'B',bx+8,y+104,white);
         draw_small_char(gs,'A',bx+16,y+104,white);
         draw_small_char(gs,'C',bx+24,y+104,white);
         draw_small_char(gs,'K',bx+32,y+104,white);
