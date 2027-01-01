@@ -4,21 +4,34 @@ An original voxel sandbox project targeting real PlayStation 2 hardware. This is
 
 ## Current implementation
 
-**Milestone 5 – 36-slot inventory data model and hotbar selection**
+**Milestone 6 – Inventory UI and expanded procedural terrain**
 
 - PS2SDK homebrew project and ELF build target.
 - DualShock 2 polling through `libpad`.
-- Deterministic procedural terrain chunk (16 × 32 × 16).
-- Basic grass, dirt, and stone block types.
+- Deterministic 16 × 32 × 16 voxel chunk.
+- Grass, dirt, stone, coal, iron, gold, diamond, wood, leaves, planks, sand, and bedrock blocks.
+- Deterministic underground cave pockets and depth-based ore generation.
+- Procedural trees and two small original wooden starter houses in the origin chunk.
 - Visible-face extraction and isometric colored-quad rendering.
-- D-pad movement and a marker showing the player's grid position.
-- Inventory data model with 36 slots: 27 main slots plus 9 hotbar slots.
-- Each inventory stack holds up to 64 items.
-- Survival starts with an empty inventory. Breaking a block collects its type; placing consumes the selected stack. No free starter blocks are granted.
+- Nine-slot hotbar rendered on screen, with a selected-slot highlight and stack counts.
+- Inventory panel with all 27 main-inventory slots, selection cursor, and item swapping with the selected hotbar cell.
+- Survival starts with an empty inventory. Breaking a block collects its type; placing consumes the selected stack.
 - Creative placement does not consume inventory and can place dirt when the selected slot is empty.
-- L2/R2 cycle the selected hotbar slot; L1 breaks the top block in the current column; R1 places the selected block; SELECT toggles game mode.
+- Returning to spawn with Start preserves the inventory.
 
-The inventory is currently implemented as game data only. Its slots, stack counts, and selected-slot highlight are not yet drawn on screen. Block targeting is still limited to the top block in the player's current column. The project does not yet contain survival mobs, caves, villages, strongholds, portals, or multi-chunk streaming.
+The world is still a single chunk. The camera and interaction are still grid/isometric, and block breaking targets the top block in the player's current column. This is a foundation, not yet a full Minecraft-equivalent feature set.
+
+## Controls
+
+- D-pad: move across the terrain.
+- L1: break the top block in the current column.
+- R1: place the selected hotbar block above the current column.
+- L2 / R2: select the previous / next hotbar slot.
+- Triangle: open or close the inventory.
+- While inventory is open, D-pad moves the inventory cursor.
+- Cross: swap the cursor slot with the selected hotbar slot.
+- Select: toggle Survival / Creative.
+- Start: return to the spawn tile without deleting items.
 
 ## Build requirements
 
@@ -26,7 +39,7 @@ The inventory is currently implemented as game data only. Its slots, stack count
 - gsKit and dmaKit installed under `$(PS2DEV)/gsKit`.
 - `PS2SDK` and `PS2DEV` environment variables set.
 
-The Makefile adds the gsKit include and library paths and links `-lgskit -ldmakit`.
+The Makefile adds the gsKit include and library paths and links `-lgskit -ldmakit -ldebug -lpad`.
 
 Build from the repository root:
 
@@ -36,33 +49,21 @@ make
 
 Expected output: `build/MinecraftPS2Dream.elf`.
 
-This repository update has not been compiled against a local PS2SDK/gsKit installation or tested on a physical console. Build compatibility must be confirmed with the exact installed toolchain.
+This repository update has not been compiled against a local PS2SDK/gsKit installation or tested on a physical console. The HUD uses gsKit's sprite primitive; the exact toolchain version still needs a compile test.
 
-## Controls
+## Current limitations
 
-- D-pad: move one tile across the terrain.
-- L1: break the top block in the current column.
-- R1: place the selected hotbar block above the current column.
-- L2 / R2: select the previous / next hotbar slot.
-- Select: toggle Survival / Creative.
-- Start: return to the spawn tile.
+- One 16 × 32 × 16 chunk only; no chunk streaming or infinite exploration yet.
+- Cave pockets and ores are generated, but there is no tunnel navigation or mining tool system.
+- Starter houses are simple procedural structures, not a complete village simulation.
+- No mobs, health, hunger, crafting, furnaces, redstone, water/lava simulation, portals, Nether, or End yet.
+- No save/load system.
+- No perspective camera, aiming ray, full collision, jumping, or player model.
+- Performance has not been measured on a physical PS2. A 60 Hz loop target is not a verified 60 FPS result.
 
-## Rendering notes
+## Memory constraints and performance strategy
 
-- The Graphics Synthesizer is initialized through gsKit.
-- The GIF DMA channel is initialized through dmaKit.
-- Visible block faces are projected on the CPU and submitted as GS quads.
-- The initial view draws top faces and two side directions to create an isometric scene.
-- Colors are generated in code; no proprietary Minecraft textures are used.
-- The first renderer is intentionally small and bounded to one chunk.
-
-## Terrain design
-
-- Chunk dimensions: 16 × 32 × 16.
-- Block storage: 8,192 bytes per chunk.
-- Terrain height is deterministic from world coordinates.
-- Face extraction omits faces between two solid blocks.
-- Out-of-chunk reads currently return air. A future chunk manager must provide neighboring chunk data to avoid temporary boundary faces between loaded chunks.
+The PS2 has 32 MB of main RAM and 4 MB of embedded graphics memory. The current chunk stores 8,192 bytes of block IDs. Future world expansion must use a bounded chunk cache, rebuild meshes only when edits occur, and keep entity counts controlled. Procedurally addressable coordinates do not mean the entire world stays in RAM.
 
 ## Roadmap
 
@@ -72,30 +73,29 @@ This repository update has not been compiled against a local PS2SDK/gsKit instal
 4. [x] Basic grid movement and terrain-height following.
 5. [x] Basic block placement/removal and Survival/Creative toggle.
 6. [x] 36-slot inventory data model and nine-slot hotbar selection.
-7. [ ] Visible inventory/hotbar UI and directional block targeting.
-8. [ ] Perspective camera, player model, collision, and jumping.
-9. [ ] Survival health, hunger, hostile mobs, and combat.
-10. [ ] Caves, ores, villages, strongholds, and portal structures.
-11. [ ] Neighbor-aware chunk streaming with a strict memory budget.
-12. [ ] Save/load system.
-13. [ ] Performance profiling and testing on real PS2 hardware.
-
-## Memory constraints
-
-The PS2 has 32 MB of main RAM and 4 MB of embedded graphics memory. The intended world is procedurally addressable, but only a bounded set of nearby chunks and their render data should be resident at a time. Infinite world coordinates do not mean infinite memory.
+7. [x] Visible hotbar/inventory UI, stack counts, slot cursor, and item swapping.
+8. [x] Deterministic cave pockets, ores, trees, and starter house generation.
+9. [ ] Perspective camera, player model, collision, and jumping.
+10. [ ] Directional block targeting and mining progression.
+11. [ ] Survival health, hunger, hostile mobs, and combat.
+12. [ ] Larger villages, strongholds, and portal structures.
+13. [ ] Neighbor-aware chunk streaming with a strict memory budget.
+14. [ ] Save/load system.
+15. [ ] Nether/End-style dimensions and additional systems.
+16. [ ] Performance profiling and testing on real PS2 hardware.
 
 ## Project layout
 
 ```text
 src/main.c       PS2 entry point, controller input, and game-mode handling
-src/world.h      Chunk, block definitions, and block editing
-src/world.c      Procedural generation and safe block read/write helpers
+src/world.h      Chunk and block definitions
+src/world.c      Terrain, cave, ore, tree, and starter-house generation
 src/mesh.h       Visible-face interface
 src/mesh.c       Neighbor checks and visible-face extraction
 src/player.h     Player, 36-slot inventory, and hotbar definitions
 src/player.c     Grid movement, inventory stacks, and block editing
 src/renderer.h   gsKit renderer interface
-src/renderer.c   GS initialization and isometric voxel drawing
+src/renderer.c   Isometric voxel scene and inventory HUD
 Makefile         PS2SDK + gsKit build rules
 ```
 
