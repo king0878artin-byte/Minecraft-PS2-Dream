@@ -1,0 +1,19 @@
+name: Host logic tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  world-inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile host logic tests
+        run: |
+          gcc -std=c99 -Wall -Wextra -Werror \
+            -Itests/host_include -Isrc \
+            src/world.c src/player.c tests/world_inventory_test.c \
+            -o world_inventory_test
+      - name: Run tests
+        run: ./world_inventory_test
