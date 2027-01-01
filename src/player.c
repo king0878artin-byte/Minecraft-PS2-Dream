@@ -5,10 +5,8 @@ static int find_ground(const Chunk *chunk, int x, int z)
     return chunk_find_top_block(chunk, x, z);
 }
 
-void player_init(Player *player, const Chunk *chunk, int x, int z)
+void player_reset_position(Player *player, const Chunk *chunk, int x, int z)
 {
-    int i;
-
     if (x < 1) x = 1;
     if (x > CHUNK_SIZE_X - 2) x = CHUNK_SIZE_X - 2;
     if (z < 1) z = 1;
@@ -17,13 +15,20 @@ void player_init(Player *player, const Chunk *chunk, int x, int z)
     player->x = x;
     player->z = z;
     player->ground_y = find_ground(chunk, x, z);
-    player->selected_hotbar = 0;
+}
 
-    /* Survival begins with an empty inventory: no free starter blocks. */
+void player_init(Player *player, const Chunk *chunk, int x, int z)
+{
+    int i;
+
+    player->selected_hotbar = 0;
+    player->inventory_cursor = HOTBAR_SLOT_COUNT;
     for (i = 0; i < INVENTORY_SLOT_COUNT; ++i) {
         player->inventory[i].item = BLOCK_AIR;
         player->inventory[i].count = 0;
     }
+
+    player_reset_position(player, chunk, x, z);
 }
 
 void player_move(Player *player, const Chunk *chunk, int dx, int dz)
@@ -52,13 +57,41 @@ void player_select_hotbar(Player *player, int direction)
     player->selected_hotbar = (u8)selected;
 }
 
+void player_move_inventory_cursor(Player *player, int dx, int dy)
+{
+    int cursor = (int)player->inventory_cursor;
+    int row = (cursor - HOTBAR_SLOT_COUNT) / HOTBAR_SLOT_COUNT;
+    int col = (cursor - HOTBAR_SLOT_COUNT) % HOTBAR_SLOT_COUNT;
+
+    col += dx;
+    row += dy;
+
+    if (col < 0) col = 0;
+    if (col >= HOTBAR_SLOT_COUNT) col = HOTBAR_SLOT_COUNT - 1;
+    if (row < 0) row = 0;
+    if (row > 2) row = 2;
+
+    player->inventory_cursor = (u8)(HOTBAR_SLOT_COUNT + row * HOTBAR_SLOT_COUNT + col);
+}
+
+void player_swap_inventory_slots(Player *player, int first, int second)
+{
+    InventorySlot temporary;
+
+    if (first < 0 || first >= INVENTORY_SLOT_COUNT ||
+        second < 0 || second >= INVENTORY_SLOT_COUNT || first == second) return;
+
+    temporary = player->inventory[first];
+    player->inventory[first] = player->inventory[second];
+    player->inventory[second] = temporary;
+}
+
 int player_add_item(Player *player, u8 item, int count)
 {
     int i;
 
     if (item == BLOCK_AIR || item >= BLOCK_COUNT || count <= 0) return 0;
 
-    /* First fill matching stacks, including stacks in the hotbar. */
     for (i = 0; i < INVENTORY_SLOT_COUNT && count > 0; ++i) {
         InventorySlot *slot = &player->inventory[i];
         if (slot->item == item && slot->count < ITEM_STACK_LIMIT) {
@@ -69,7 +102,6 @@ int player_add_item(Player *player, u8 item, int count)
         }
     }
 
-    /* Then use empty slots. Any remainder is left uncollected. */
     for (i = 0; i < INVENTORY_SLOT_COUNT && count > 0; ++i) {
         InventorySlot *slot = &player->inventory[i];
         if (slot->count == 0) {
@@ -90,7 +122,7 @@ int player_break_block(Player *player, Chunk *chunk)
 
     if (y <= 0) return 0;
     block = chunk_get_block(chunk, player->x, y, player->z);
-    if (block == BLOCK_AIR) return 0;
+    if (block == BLOCK_AIR || block == BLOCK_BEDROCK) return 0;
 
     /* Do not remove a block if the inventory cannot accept its drop. */
     if (!player_add_item(player, block, 1)) return 0;
@@ -109,7 +141,6 @@ int player_place_selected(Player *player, Chunk *chunk, int creative)
     if (y < 1 || y >= CHUNK_SIZE_Y) return 0;
 
     if (creative) {
-        /* Creative can place any basic block type, even from an empty slot. */
         if (block == BLOCK_AIR || block >= BLOCK_COUNT) block = BLOCK_DIRT;
     } else {
         if (slot->count == 0 || block == BLOCK_AIR) return 0;
