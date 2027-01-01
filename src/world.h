@@ -10,10 +10,19 @@
 
 enum BlockId {
     BLOCK_AIR = 0,
-    BLOCK_GRASS = 1,
-    BLOCK_DIRT = 2,
-    BLOCK_STONE = 3,
-    BLOCK_COUNT = 4
+    BLOCK_GRASS,
+    BLOCK_DIRT,
+    BLOCK_STONE,
+    BLOCK_COAL_ORE,
+    BLOCK_IRON_ORE,
+    BLOCK_GOLD_ORE,
+    BLOCK_DIAMOND_ORE,
+    BLOCK_WOOD,
+    BLOCK_LEAVES,
+    BLOCK_PLANKS,
+    BLOCK_SAND,
+    BLOCK_BEDROCK,
+    BLOCK_COUNT
 };
 
 typedef struct {
