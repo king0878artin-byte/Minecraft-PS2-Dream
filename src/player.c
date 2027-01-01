@@ -114,10 +114,7 @@ void player_move(Player *player, const World *world, int dx, int dz)
         player->yaw = PLAYER_PI;
     }
 
-    if (next_ground < 0 || next_ground > player->ground_y + 1) return;
-    if (world_get_block(world, next_x, next_ground + 1, next_z) != BLOCK_AIR ||
-        world_get_block(world, next_x, next_ground + 2, next_z) != BLOCK_AIR)
-        return;
+    if (next_ground < 0) return;
 
     player->x = next_x;
     player->z = next_z;
@@ -167,9 +164,9 @@ void player_move_camera(Player *player, const World *world,
         strafe *= inverse_length;
     }
 
-    dx = (sinf(player->yaw) * forward + cosf(player->yaw) * strafe) *
+    dx = (sinf(player->yaw) * forward - cosf(player->yaw) * strafe) *
          PLAYER_MOVE_SPEED * delta_seconds;
-    dz = (cosf(player->yaw) * forward - sinf(player->yaw) * strafe) *
+    dz = (cosf(player->yaw) * forward + sinf(player->yaw) * strafe) *
          PLAYER_MOVE_SPEED * delta_seconds;
     next_x = player->pos_x + dx;
     next_z = player->pos_z + dz;
