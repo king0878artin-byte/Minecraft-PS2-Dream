@@ -38,13 +38,9 @@ void chunk_generate(Chunk *chunk, s32 chunk_x, s32 chunk_z)
             for (y = 0; y < CHUNK_SIZE_Y; ++y) {
                 u8 block = BLOCK_AIR;
 
-                if (y == 0 || y < height - 3) {
-                    block = BLOCK_STONE;
-                } else if (y < height) {
-                    block = BLOCK_DIRT;
-                } else if (y == height) {
-                    block = BLOCK_GRASS;
-                }
+                if (y == 0 || y < height - 3) block = BLOCK_STONE;
+                else if (y < height) block = BLOCK_DIRT;
+                else if (y == height) block = BLOCK_GRASS;
 
                 chunk->blocks[block_index(x, y, z)] = block;
             }
@@ -56,9 +52,29 @@ u8 chunk_get_block(const Chunk *chunk, int x, int y, int z)
 {
     if (x < 0 || x >= CHUNK_SIZE_X ||
         y < 0 || y >= CHUNK_SIZE_Y ||
-        z < 0 || z >= CHUNK_SIZE_Z) {
-        return BLOCK_AIR;
-    }
+        z < 0 || z >= CHUNK_SIZE_Z) return BLOCK_AIR;
 
     return chunk->blocks[block_index(x, y, z)];
+}
+
+int chunk_set_block(Chunk *chunk, int x, int y, int z, u8 block)
+{
+    if (x < 0 || x >= CHUNK_SIZE_X ||
+        y < 0 || y >= CHUNK_SIZE_Y ||
+        z < 0 || z >= CHUNK_SIZE_Z ||
+        block > BLOCK_STONE) return 0;
+
+    chunk->blocks[block_index(x, y, z)] = block;
+    return 1;
+}
+
+int chunk_find_top_block(const Chunk *chunk, int x, int z)
+{
+    int y;
+
+    for (y = CHUNK_SIZE_Y - 1; y >= 0; --y) {
+        if (chunk_get_block(chunk, x, y, z) != BLOCK_AIR) return y;
+    }
+
+    return -1;
 }
