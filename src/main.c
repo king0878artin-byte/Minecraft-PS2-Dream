@@ -159,7 +159,8 @@ static void process_controller(
 
             if (pressed & PAD_R3) {
                 float panel_x = (viewport_width - 160.0f) * 0.5f;
-                float panel_y = (viewport_height - 145.0f) * 0.5f;
+                float panel_height = *settings_open ? 145.0f : 170.0f;
+                float panel_y = (viewport_height - panel_height) * 0.5f;
                 float button_x = panel_x + 18.0f;
                 float button_w = 124.0f;
                 if (!*settings_open) {
