@@ -128,11 +128,11 @@ static void test_directional_block_targeting(void)
     player_move(&player, &world, 0, -1);
     assert(player.facing == 0);
     /* Remove the higher natural terrain in front so this test has one target. */
-    for (clear_y = player.ground_y; clear_y < CHUNK_SIZE_Y; ++clear_y)
+    for (clear_y = player.ground_y + 2; clear_y < CHUNK_SIZE_Y; ++clear_y)
         assert(world_set_block(&world, 8, clear_y, 6, BLOCK_AIR));
-    assert(world_set_block(&world, 8, player.ground_y, 6, BLOCK_STONE));
+    assert(world_set_block(&world, 8, player.ground_y + 2, 6, BLOCK_STONE));
     assert(player_get_target(&player, &world, &tx, &ty, &tz));
-    assert(tx == 8 && ty == player.ground_y && tz == 6);
+    assert(tx == 8 && ty == player.ground_y + 2 && tz == 6);
     assert(player_break_target(&player, &world));
     assert(world_get_block(&world, 8, ty, 6) == BLOCK_AIR);
 }
@@ -188,6 +188,35 @@ static void test_wall_occlusion_ray(void)
         2.5f, 20.5f, 8.5f, 10.51f, 20.5f, 8.5f));
 }
 
+
+static void test_two_player_state_is_independent(void)
+{
+    World world;
+    Player first, second;
+    float second_x, second_z;
+    float second_yaw, second_pitch;
+
+    world_init(&world, 0, 0);
+    player_init(&first, &world, 8, 8);
+    player_init(&second, &world, 12, 8);
+
+    second_x = second.pos_x;
+    second_z = second.pos_z;
+    second_yaw = second.yaw;
+    second_pitch = second.pitch;
+
+    player_look(&first, 0.25f, 0.10f);
+    player_move_camera(&first, &world, 1.0f, 0.0f, 0.01f);
+    assert(first.pos_z < 8.5f);
+    assert(second.pos_x == second_x && second.pos_z == second_z);
+    assert(second.yaw == second_yaw && second.pitch == second_pitch);
+
+    assert(player_add_item(&first, BLOCK_DIAMOND_ORE, 3));
+    assert(first.inventory[0].item == BLOCK_DIAMOND_ORE);
+    assert(first.inventory[0].count == 3);
+    assert(second.inventory[0].count == 0);
+}
+
 static void test_inventory_and_player(void)
 {
     World world;
@@ -225,6 +254,7 @@ int main(void)
     test_directional_block_targeting();
     test_view_cone_culling();
     test_wall_occlusion_ray();
+    test_two_player_state_is_independent();
     test_inventory_and_player();
     puts("World, streaming, inventory, physics, targeting and occlusion tests passed.");
     return 0;
