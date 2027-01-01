@@ -8,14 +8,14 @@ An original voxel sandbox project targeting real PlayStation 2 hardware. This is
 
 - PS2SDK homebrew project and ELF build target.
 - DualShock 2 polling through `libpad`, with independent input state for controller ports 0 and 1.
-- Deterministic 16 × 32 × 16 voxel chunks, with a fixed 5 × 5 cache (25 chunks / 200 KiB of block IDs).
+- Deterministic 16 × 32 × 16 voxel chunks, with a fixed 5 × 5 cache (25 chunks / 200 KiB of block IDs plus 200 KiB of cached face masks).
 - Grass, dirt, stone, coal, iron, gold, diamond, wood, leaves, planks, sand, and bedrock blocks.
 - Deterministic underground cave pockets and depth-based ore generation.
 - Procedural trees and two small original wooden starter houses in the origin chunk.
-- Visible-face extraction with cached neighboring-chunk lookups.
+- Visible-face masks are cached per voxel and rebuilt at world load or only around changed blocks; neighboring chunks are resolved once per chunk during the initial cache build.
 - View-distance and view-cone filtering before face submission.
 - Back-face filtering and voxel-ray occlusion checks so surfaces hidden behind opaque blocks are not sent to the renderer; leaves remain transparent to the ray test.
-- First-person perspective camera with independent yaw/pitch per player and smooth left-stick movement / right-stick looking.
+- First-person perspective camera with independent yaw/pitch per player and smooth left-stick movement / right-stick looking; both DualShock 2 pads are explicitly placed in analog mode.
 - Local two-player support using two DualShock 2 ports, with automatic single-player fallback when controller 2 is absent.
 - Side-by-side split-screen using GS scissor rectangles; each viewport has its own crosshair, hotbar, and optional inventory panel.
 - Opening one player's inventory does not pause the other player's movement or simulation.
@@ -53,7 +53,7 @@ The active world is a bounded 5 × 5 chunk window, not an infinitely stored worl
 - gsKit and dmaKit installed under `$(PS2DEV)/gsKit`.
 - `PS2SDK` and `PS2DEV` environment variables set.
 
-The Makefile adds the gsKit include and library paths and links `-lgskit -ldmakit -ldebug -lpad`.
+The Makefile adds the gsKit include and library paths and links `-lgskit -ldmakit -ldebug -lpad -lm`.
 
 Build from the repository root:
 
@@ -80,7 +80,7 @@ The host logic tests cover world generation, streaming, inventory, camera moveme
 
 ## Memory constraints and performance strategy
 
-The PS2 has 32 MB of main RAM and 4 MB of embedded graphics memory. The 25-chunk active cache stores 204,800 bytes (about 200 KiB) of block IDs. The renderer caches adjacent chunk pointers for each mesh pass rather than searching the 25-chunk cache for every voxel neighbor. It rejects distant chunks and blocks outside the view cone, omits back-facing surfaces, and tests candidate face rays against opaque voxels. Future world expansion must keep the chunk cache bounded, rebuild meshes only when edits occur, and keep entity counts controlled. Split-screen renders the scene twice, so the view distance is intentionally conservative and real-console profiling is required. Procedurally addressable coordinates do not mean the entire world stays in RAM.
+The PS2 has 32 MB of main RAM and 4 MB of embedded graphics memory. The 25-chunk active cache stores 204,800 bytes (about 200 KiB) of block IDs plus another 204,800 bytes for cached visible-face masks (about 400 KiB total). Face masks are built once after chunk streaming and updated locally when blocks change, so the renderer does not re-check six neighbors for every voxel every frame. The view pass rejects distant chunks and blocks outside the view cone, omits back-facing surfaces, and tests candidate face rays against opaque voxels. Future world expansion must keep the chunk cache bounded, rebuild meshes only when edits occur, and keep entity counts controlled. Split-screen renders the scene twice, so the view distance is intentionally conservative and real-console profiling is required. Procedurally addressable coordinates do not mean the entire world stays in RAM.
 
 ## Roadmap
 
@@ -94,7 +94,7 @@ The PS2 has 32 MB of main RAM and 4 MB of embedded graphics memory. The 25-chunk
 8. [x] Caves, ores, trees, and starter-house generation.
 9. [x] Jumping and basic gravity update.
 10. [x] Five-block camera ray targeting and targeted mining/placement.
-11. [x] Cached neighbor-chunk lookups and chunk-boundary face culling.
+11. [x] Cached visible-face masks and chunk-boundary face culling; block edits refresh only nearby masks.
 12. [x] Distance, view-cone, back-face, and opaque-wall ray culling.
 13. [x] Two local players, two controller ports, side-by-side split-screen, and independent inventories.
 15. [ ] Survival health, hunger, hostile mobs, and combat.
@@ -109,9 +109,9 @@ The PS2 has 32 MB of main RAM and 4 MB of embedded graphics memory. The 25-chunk
 ```text
 src/main.c       PS2 entry point, controller input, and game-mode handling
 src/world.h      Chunk and block definitions
-src/world.c      Terrain generation and bounded chunk-cache management
+src/world.c      Terrain generation, bounded chunk cache, and incremental face-mask updates
 src/mesh.h       Visible-face interface
-src/mesh.c       Fast neighbor checks, view filtering, and wall-occlusion tests
+src/mesh.c       Cached face-mask rendering, view filtering, and wall-occlusion tests
 src/player.h     Player, 36-slot inventory, and hotbar definitions
 src/player.c     First-person movement, camera rays, inventory stacks, and block editing
 src/renderer.h   gsKit renderer interface
