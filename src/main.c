@@ -9,6 +9,7 @@
 #include "player.h"
 #include "renderer.h"
 #include "profiles.h"
+#include "savegame.h"
 
 #define PAD_COUNT 2
 #define PAD_BUFFER_SIZE 256
@@ -90,7 +91,8 @@ static void process_name_editor(
 
 static void process_controller(
     int port, Player *player, u16 *previous_buttons,
-    int *creative, int *inventory_open, int *menu_open,
+    int *creative, int creative_modes[2], Player players[2],
+    int *inventory_open, int *menu_open,
     int *settings_open, float *menu_cursor_x, float *menu_cursor_y,
     float *camera_sensitivity, float viewport_width, float viewport_height,
     World *world,
@@ -171,6 +173,11 @@ static void process_controller(
                         *menu_cursor_y >= panel_y + 66.0f &&
                         *menu_cursor_y <= panel_y + 88.0f) {
                         *settings_open = 1;
+                    } else if (*menu_cursor_x >= button_x &&
+                        *menu_cursor_x <= button_x + button_w &&
+                        *menu_cursor_y >= panel_y + 96.0f &&
+                        *menu_cursor_y <= panel_y + 118.0f) {
+                        savegame_save(world, players, creative_modes, joined[1] ? 2 : 1);
                     }
                 } else {
                     if (*menu_cursor_x >= button_x &&
@@ -274,6 +281,15 @@ int main(int argc, char *argv[])
     world_init(&game_world, 0, 0);
     player_init(&players[0], &game_world, 8, 8);
     player_init(&players[1], &game_world, 12, 8);
+    {
+        int saved_players = 1;
+        if (savegame_load(&game_world, players, creative, &saved_players)) {
+            if (saved_players > 1) joined[1] = 1;
+            scr_printf("Saved world loaded from memory card.\\n");
+        } else {
+            scr_printf("No valid saved world found; starting a new world.\\n");
+        }
+    }
 
     padInit(0);
     pad_open[0] = padPortOpen(0, 0, pad_buffers[0]);
@@ -304,7 +320,7 @@ int main(int argc, char *argv[])
             if (!pad_open[port]) continue;
             process_controller(
                 port, &players[port], &previous_buttons[port],
-                &creative[port], &inventory_open[port],
+                &creative[port], creative, players, &inventory_open[port],
                 &menu_open[port], &settings_open[port],
                 &menu_cursor_x[port], &menu_cursor_y[port],
                 &camera_sensitivity[port],
