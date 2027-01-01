@@ -12,8 +12,6 @@ typedef struct {
     GSGLOBAL *gs;
     float center_x;
     float center_y;
-    int pan_x;
-    int pan_y;
 } RenderContext;
 
 static void project_point(
@@ -72,6 +70,7 @@ static void draw_quad(
     float x2, float y2, float z2,
     float x3, float y3, float z3,
     float x4, float y4, float z4,
+    int depth,
     u64 color)
 {
     float sx1, sy1, sx2, sy2, sx3, sy3, sx4, sy4;
@@ -83,10 +82,10 @@ static void draw_quad(
 
     gsKit_prim_quad_3d(
         ctx->gs,
-        sx1, sy1, (int)(z1 * 1.0f),
-        sx2, sy2, (int)(z2 * 1.0f),
-        sx3, sy3, (int)(z3 * 1.0f),
-        sx4, sy4, (int)(z4 * 1.0f),
+        sx1, sy1, depth,
+        sx2, sy2, depth,
+        sx3, sy3, depth,
+        sx4, sy4, depth,
         color
     );
 }
@@ -113,21 +112,21 @@ static void render_visible_face(const VoxelFace *face, void *user_data)
             x + 1, y + 1.0f, z,
             x + 1, y + 1.0f, z + 1,
             x,     y + 1.0f, z + 1,
-            depth, depth, depth, depth, color);
+            (int)depth, color);
     } else if (face->direction == 2) {
         draw_quad(ctx,
             x + 1, y,         z,
             x + 1, y,         z + 1,
             x + 1, y + 1.0f,  z + 1,
             x + 1, y + 1.0f,  z,
-            depth, depth, depth, depth, color);
+            (int)depth, color);
     } else {
         draw_quad(ctx,
             x,     y,         z + 1,
             x + 1, y,         z + 1,
             x + 1, y + 1.0f,  z + 1,
             x,     y + 1.0f,  z + 1,
-            depth, depth, depth, depth, color);
+            (int)depth, color);
     }
 }
 
@@ -175,8 +174,6 @@ void voxel_renderer_draw(
     ctx.gs = gs;
     ctx.center_x = (float)gs->Width * 0.5f + (float)pan_x;
     ctx.center_y = (float)gs->Height * 0.52f + (float)pan_y;
-    ctx.pan_x = pan_x;
-    ctx.pan_y = pan_y;
 
     gsKit_clear(gs, GS_SETREG_RGBAQ(92, 150, 205, 0x80, 0));
     face_count = chunk_build_visible_faces(chunk, render_visible_face, &ctx);
