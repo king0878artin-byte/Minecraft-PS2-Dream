@@ -233,24 +233,62 @@ static void rebuild_one_face_mask(World *world, s32 world_x, int y, s32 world_z)
     chunk->visible_faces[block_index(x, y, z)] = mask;
 }
 
+
+static u8 face_neighbor_block(
+    const Chunk *chunk,
+    const Chunk *positive_x,
+    const Chunk *negative_x,
+    const Chunk *positive_z,
+    const Chunk *negative_z,
+    int x, int y, int z,
+    int direction)
+{
+    int nx = x + face_offsets[direction][0];
+    int ny = y + face_offsets[direction][1];
+    int nz = z + face_offsets[direction][2];
+
+    if (ny < 0 || ny >= CHUNK_SIZE_Y) return BLOCK_AIR;
+    if (nx >= 0 && nx < CHUNK_SIZE_X &&
+        nz >= 0 && nz < CHUNK_SIZE_Z)
+        return chunk_get_block(chunk, nx, ny, nz);
+    if (nx >= CHUNK_SIZE_X && positive_x != 0)
+        return chunk_get_block(positive_x, 0, ny, nz);
+    if (nx < 0 && negative_x != 0)
+        return chunk_get_block(negative_x, CHUNK_SIZE_X - 1, ny, nz);
+    if (nz >= CHUNK_SIZE_Z && positive_z != 0)
+        return chunk_get_block(positive_z, nx, ny, 0);
+    if (nz < 0 && negative_z != 0)
+        return chunk_get_block(negative_z, nx, ny, CHUNK_SIZE_Z - 1);
+    return BLOCK_AIR;
+}
+
 static void rebuild_all_face_masks(World *world)
 {
     int i, x, y, z, direction;
+
+    /* Resolve neighbor chunks once per chunk, not once per voxel. */
     for (i = 0; i < WORLD_CACHE_COUNT; ++i) {
         Chunk *chunk = &world->chunks[i];
+        const Chunk *positive_x = world_find_chunk_const(
+            world, chunk->chunk_x + 1, chunk->chunk_z);
+        const Chunk *negative_x = world_find_chunk_const(
+            world, chunk->chunk_x - 1, chunk->chunk_z);
+        const Chunk *positive_z = world_find_chunk_const(
+            world, chunk->chunk_x, chunk->chunk_z + 1);
+        const Chunk *negative_z = world_find_chunk_const(
+            world, chunk->chunk_x, chunk->chunk_z - 1);
+
         for (y = 0; y < CHUNK_SIZE_Y; ++y) {
             for (z = 0; z < CHUNK_SIZE_Z; ++z) {
                 for (x = 0; x < CHUNK_SIZE_X; ++x) {
                     u8 block = chunk_get_block(chunk, x, y, z);
                     u8 mask = 0;
-                    s32 wx = chunk->chunk_x * CHUNK_SIZE_X + x;
-                    s32 wz = chunk->chunk_z * CHUNK_SIZE_Z + z;
                     if (block != BLOCK_AIR) {
                         for (direction = 0; direction < 6; ++direction) {
-                            s32 nx = wx + face_offsets[direction][0];
-                            s32 nz = wz + face_offsets[direction][2];
-                            int ny = y + face_offsets[direction][1];
-                            if (world_get_block(world, nx, ny, nz) == BLOCK_AIR)
+                            if (face_neighbor_block(chunk,
+                                    positive_x, negative_x,
+                                    positive_z, negative_z,
+                                    x, y, z, direction) == BLOCK_AIR)
                                 mask |= (u8)(1U << direction);
                         }
                     }
