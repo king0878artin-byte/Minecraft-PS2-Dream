@@ -14,6 +14,10 @@ typedef struct {
     GSGLOBAL *gs;
     float center_x;
     float center_y;
+    s32 camera_x;
+    s32 camera_z;
+    s32 chunk_x;
+    s32 chunk_z;
 } RenderContext;
 
 static void project_point(
@@ -24,8 +28,8 @@ static void project_point(
     float *screen_x,
     float *screen_y)
 {
-    float local_x = world_x - 7.5f;
-    float local_z = world_z - 7.5f;
+    float local_x = world_x - (float)ctx->camera_x;
+    float local_z = world_z - (float)ctx->camera_z;
 
     *screen_x = ctx->center_x + (local_x - local_z) * TILE_HALF_WIDTH;
     *screen_y = ctx->center_y +
@@ -136,9 +140,9 @@ static void draw_quad(
 static void render_visible_face(const VoxelFace *face, void *user_data)
 {
     RenderContext *ctx = (RenderContext *)user_data;
-    float x = (float)face->x;
+    float x = (float)(ctx->chunk_x * CHUNK_SIZE_X + face->x);
     float y = (float)face->y;
-    float z = (float)face->z;
+    float z = (float)(ctx->chunk_z * CHUNK_SIZE_Z + face->z);
     float depth = 0x1000.0f + (x + z) * 1200.0f + y * 64.0f;
     u64 color;
 
@@ -298,7 +302,7 @@ GSGLOBAL *voxel_renderer_init(void)
 
 void voxel_renderer_draw(
     GSGLOBAL *gs,
-    const Chunk *chunk,
+    const World *world,
     const Player *player,
     int creative,
     int inventory_open)
@@ -311,12 +315,19 @@ void voxel_renderer_draw(
 
     (void)creative;
 
+    int i;
     ctx.gs = gs;
     ctx.center_x = (float)gs->Width * 0.5f;
     ctx.center_y = (float)gs->Height * 0.52f;
+    ctx.camera_x = player->x;
+    ctx.camera_z = player->z;
 
     gsKit_clear(gs, GS_SETREG_RGBAQ(92, 150, 205, 0x80, 0));
-    chunk_build_visible_faces(chunk, render_visible_face, &ctx);
+    for (i = 0; i < WORLD_CACHE_COUNT; ++i) {
+        ctx.chunk_x = world->chunks[i].chunk_x;
+        ctx.chunk_z = world->chunks[i].chunk_z;
+        chunk_build_visible_faces(&world->chunks[i], render_visible_face, &ctx);
+    }
 
     draw_quad(&ctx,
         marker_x,          marker_y, marker_z - 0.30f,
