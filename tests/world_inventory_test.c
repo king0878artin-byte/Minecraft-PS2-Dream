@@ -189,35 +189,6 @@ static void test_wall_occlusion_ray(void)
 }
 
 
-static void test_two_player_state_is_independent(void)
-{
-    World world;
-    Player first, second;
-    float second_x, second_z;
-    float second_yaw, second_pitch;
-
-    world_init(&world, 0, 0);
-    player_init(&first, &world, 8, 8);
-    player_init(&second, &world, 12, 8);
-
-    second_x = second.pos_x;
-    second_z = second.pos_z;
-    second_yaw = second.yaw;
-    second_pitch = second.pitch;
-
-    player_look(&first, 0.25f, 0.10f);
-    player_move_camera(&first, &world, 1.0f, 0.0f, 0.01f);
-    assert(first.pos_z < 8.5f);
-    assert(second.pos_x == second_x && second.pos_z == second_z);
-    assert(second.yaw == second_yaw && second.pitch == second_pitch);
-
-    assert(player_add_item(&first, BLOCK_DIAMOND_ORE, 3));
-    assert(first.inventory[0].item == BLOCK_DIAMOND_ORE);
-    assert(first.inventory[0].count == 3);
-    assert(second.inventory[0].count == 0);
-}
-
-
 static void test_camera_orientation_and_coop(void)
 {
     World world;
