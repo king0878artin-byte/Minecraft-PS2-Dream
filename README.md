@@ -53,7 +53,7 @@ The active world is a bounded 5 × 5 chunk window, not an infinitely stored worl
 - gsKit and dmaKit installed under `$(PS2DEV)/gsKit`.
 - `PS2SDK` and `PS2DEV` environment variables set.
 
-The Makefile adds the gsKit include and library paths and links `-lgskit -ldmakit -ldebug -lpad -lm`.
+The Makefile adds the gsKit include and library paths and links `-lgskit -ldmakit -ldebug -lpad -lmc -lfileio -lm`.
 
 Build from the repository root:
 
@@ -63,16 +63,16 @@ make
 
 Expected output: `build/MinecraftPS2Dream.elf`.
 
-The host logic tests cover world generation, streaming, inventory, camera movement, view filtering, and ray occlusion. The PS2-specific `main.c` and `renderer.c` have not yet been compiled against a local PS2SDK/gsKit installation or tested on a physical console. Two-controller detection, scissor-based split-screen, and the GS depth behavior therefore still require an actual PS2 build and hardware test.
+The host logic tests cover world generation, streaming, inventory, camera movement, view filtering, and ray occlusion. The PS2-specific `main.c`, `renderer.c`, and memory-card profile code have not yet been compiled against a local PS2SDK/gsKit installation or tested on a physical console. Two-controller detection, scissor-based split-screen, memory-card save behavior, and the GS depth behavior therefore still require an actual PS2 build and hardware test.
 
 ## Current limitations
 
-- Twenty-five chunks are cached at once; no save/load, distant-world persistence, or background generation yet.
+- Twenty-five chunks are cached at once; world/chunk save-load and distant-world persistence are not implemented yet.
 - Chunk regeneration happens synchronously when crossing a chunk boundary and may cause a frame-time spike.
 - Cave pockets and ores are generated, but there is no tunnel navigation or mining tool system.
 - Starter houses are simple procedural structures, not a complete village simulation.
 - No mobs, health, hunger, crafting, furnaces, redstone, water/lava simulation, portals, Nether, or End yet.
-- No save/load system.
+- Player-name profiles are saved; world, inventory, and chunk save/load are not implemented yet.
 - There is no animated player body model yet. Camera targeting uses sampled voxel rays; sub-voxel collision is still simplified.
 - Ray-based occlusion checks reduce hidden-face submissions, but their CPU cost must be profiled on a real PS2; distance and view-cone rejection run first to limit the number of rays.
 - The new culling code has host logic tests; PS2SDK compilation and physical-console performance have not been verified.
@@ -101,7 +101,7 @@ The PS2 has 32 MB of main RAM and 4 MB of embedded graphics memory. The 25-chunk
 15. [ ] Survival health, hunger, hostile mobs, and combat.
 16. [ ] Larger villages, strongholds, and portal structures.
 17. [ ] Gradual chunk generation and outer-cache boundary handling.
-18. [ ] Save/load system.
+18. [x] Persistent two-player name profiles on memory card.\n19. [ ] World, inventory, and chunk save/load system.
 19. [ ] Nether/End-style dimensions and additional systems.
 20. [ ] Performance profiling and testing on real PS2 hardware.
 
