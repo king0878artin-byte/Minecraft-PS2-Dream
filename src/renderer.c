@@ -245,10 +245,18 @@ static void draw_name_entry_ui(
             sx+4,sy,white);
     }
     draw_small_char(gs,'X',x+10,y+137,muted);
-    draw_small_char(gs,'S',x+22,y+137,muted);
-    draw_small_char(gs,'A',x+30,y+137,muted);
-    draw_small_char(gs,'V',x+38,y+137,muted);
-    draw_small_char(gs,'E',x+46,y+137,muted);
+    draw_small_char(gs,'A',x+18,y+137,muted);
+    draw_small_char(gs,'D',x+26,y+137,muted);
+    draw_small_char(gs,'D',x+34,y+137,muted);
+    draw_small_char(gs,'S',x+55,y+137,muted);
+    draw_small_char(gs,'T',x+63,y+137,muted);
+    draw_small_char(gs,'A',x+71,y+137,muted);
+    draw_small_char(gs,'R',x+79,y+137,muted);
+    draw_small_char(gs,'T',x+87,y+137,muted);
+    draw_small_char(gs,'S',x+101,y+137,muted);
+    draw_small_char(gs,'A',x+109,y+137,muted);
+    draw_small_char(gs,'V',x+117,y+137,muted);
+    draw_small_char(gs,'E',x+125,y+137,muted);
 }
 
 static void draw_stack_count(GSGLOBAL *gs, int count, float x, float y)
