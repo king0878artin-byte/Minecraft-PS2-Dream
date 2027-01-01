@@ -150,7 +150,8 @@ static void test_wall_occlusion_ray(void)
     assert(!world_ray_is_occluded(&world,
         2.5f, 20.5f, 8.5f, 10.51f, 20.5f, 8.5f));
 }
-\nstatic void test_inventory_and_player(void)
+
+static void test_inventory_and_player(void)
 {
     World world;
     Player player;
@@ -185,6 +186,7 @@ int main(void)
     test_streaming_cache();
     test_player_jump_and_gravity();
     test_directional_block_targeting();
+    test_wall_occlusion_ray();
     test_inventory_and_player();
     puts("World, streaming, inventory, physics, targeting and occlusion tests passed.");
     return 0;
