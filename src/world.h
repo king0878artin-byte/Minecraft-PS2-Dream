@@ -23,5 +23,7 @@ typedef struct {
 
 void chunk_generate(Chunk *chunk, s32 chunk_x, s32 chunk_z);
 u8 chunk_get_block(const Chunk *chunk, int x, int y, int z);
+int chunk_set_block(Chunk *chunk, int x, int y, int z, u8 block);
+int chunk_find_top_block(const Chunk *chunk, int x, int z);
 
 #endif
