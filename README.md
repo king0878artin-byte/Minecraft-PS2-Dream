@@ -4,7 +4,7 @@ An original voxel sandbox project targeting real PlayStation 2 hardware. This is
 
 ## Current implementation
 
-**Milestone 2 – first Graphics Synthesizer scene**
+**Milestone 3 – player grid movement**
 
 - PS2SDK homebrew project and ELF build target.
 - DualShock 2 polling through `libpad`.
@@ -13,9 +13,11 @@ An original voxel sandbox project targeting real PlayStation 2 hardware. This is
 - Visible-face extraction that omits faces between solid blocks.
 - gsKit Graphics Synthesizer initialization and GIF DMA setup.
 - Isometric projection of visible block faces as colored quads.
-- D-pad pans the scene; Start resets the view offset.
+- D-pad moves the player across the terrain grid; Start resets the player to the spawn point.
+- A bright marker indicates the player's current tile.
+- Ground height is recalculated after each step, so the marker follows terrain elevation.
 
-The current renderer draws a single generated chunk with flat original colors. It is a graphics milestone, not yet a full first-person game: there is no perspective camera, texture atlas, player collision, block editing, or multi-chunk streaming.
+The current renderer draws a single generated chunk with flat original colors. It is a graphics milestone, not yet a full first-person game: there is no perspective camera, animated player model, block editing, or multi-chunk streaming.
 
 ## Build requirements
 
@@ -37,8 +39,8 @@ This repository update has not been compiled against a local PS2SDK/gsKit instal
 
 ## Controls
 
-- D-pad: pan the isometric terrain view.
-- Start: reset the view offset.
+- D-pad: move one tile across the terrain.
+- Start: return to the spawn tile.
 
 ## Rendering notes
 
@@ -62,7 +64,7 @@ This repository update has not been compiled against a local PS2SDK/gsKit instal
 1. [x] Project foundation and controller polling.
 2. [x] Deterministic chunk generation and visible-face extraction.
 3. [x] Graphics initialization and an isometric colored voxel scene.
-4. [ ] Perspective camera and player movement.
+4. [x] Basic grid movement and terrain-height following.\n5. [ ] Perspective camera and animated player model.
 5. [ ] Neighbor-aware chunk streaming with a strict memory budget.
 6. [ ] Block selection, placement, and removal.
 7. [ ] Original texture atlas, lighting, and basic world ambience.
@@ -81,7 +83,7 @@ src/world.h      Chunk and block definitions
 src/world.c      Deterministic procedural chunk generation
 src/mesh.h       Visible-face interface
 src/mesh.c       Neighbor checks and visible-face extraction
-src/renderer.h   gsKit renderer interface
+src/player.h     Player position and movement interface\nsrc/player.c     Grid movement and ground-height lookup\nsrc/renderer.h   gsKit renderer interface
 src/renderer.c   GS initialization and isometric voxel drawing
 Makefile         PS2SDK + gsKit build rules
 ```
