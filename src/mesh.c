@@ -107,32 +107,6 @@ int world_ray_is_occluded(
     return 0;
 }
 
-static u8 neighbor_block(
-    const World *world,
-    const Chunk *chunk,
-    const Chunk *positive_x,
-    const Chunk *negative_x,
-    const Chunk *positive_z,
-    const Chunk *negative_z,
-    int x, int y, int z)
-{
-    if (y < 0 || y >= CHUNK_SIZE_Y) return BLOCK_AIR;
-    if (x >= 0 && x < CHUNK_SIZE_X && z >= 0 && z < CHUNK_SIZE_Z)
-        return chunk_get_block(chunk, x, y, z);
-
-    if (x >= CHUNK_SIZE_X && positive_x != 0)
-        return chunk_get_block(positive_x, 0, y, z);
-    if (x < 0 && negative_x != 0)
-        return chunk_get_block(negative_x, CHUNK_SIZE_X - 1, y, z);
-    if (z >= CHUNK_SIZE_Z && positive_z != 0)
-        return chunk_get_block(positive_z, x, y, 0);
-    if (z < 0 && negative_z != 0)
-        return chunk_get_block(negative_z, x, y, CHUNK_SIZE_Z - 1);
-
-    /* The legacy local-chunk path treats missing neighbors as air. */
-    (void)world;
-    return BLOCK_AIR;
-}
 
 static int block_in_view(
     const VoxelView *view,
