@@ -4,7 +4,7 @@ An original voxel sandbox project targeting real PlayStation 2 hardware. This is
 
 ## Current implementation
 
-**Milestone 8 – Neighbor-aware chunk meshing**
+**Milestone 10 – Directional block targeting**
 
 - PS2SDK homebrew project and ELF build target.
 - DualShock 2 polling through `libpad`.
@@ -13,6 +13,8 @@ An original voxel sandbox project targeting real PlayStation 2 hardware. This is
 - Deterministic underground cave pockets and depth-based ore generation.
 - Procedural trees and two small original wooden starter houses in the origin chunk.
 - Visible-face extraction and isometric colored-quad rendering.
+- Four-direction facing and a five-block target scan.
+- L1 mines the targeted block; R1 places the selected block above it.
 - Nine-slot hotbar rendered on screen, with a selected-slot highlight and stack counts.
 - Inventory panel with all 27 main-inventory slots, selection cursor, and item swapping with the selected hotbar cell.
 - Survival starts with an empty inventory. Breaking a block collects its type; placing consumes the selected stack.
@@ -27,9 +29,9 @@ The active world is a bounded 3 × 3 chunk window, not an infinitely stored worl
 
 ## Controls
 
-- D-pad: move across the terrain.
-- L1: break the top block in the current column.
-- R1: place the selected hotbar block above the current column.
+- D-pad: move across the terrain and set facing direction.
+- L1: break a block in front of the player, up to five blocks away.
+- R1: place the selected hotbar block above the targeted block.
 - L2 / R2: select the previous / next hotbar slot.
 - Triangle: open or close the inventory.
 - While inventory is open, D-pad moves the inventory cursor.
@@ -63,7 +65,7 @@ This repository update has not been compiled against a local PS2SDK/gsKit instal
 - Starter houses are simple procedural structures, not a complete village simulation.
 - No mobs, health, hunger, crafting, furnaces, redstone, water/lava simulation, portals, Nether, or End yet.
 - No save/load system.
-- No perspective camera, aiming ray, full collision, jumping, or player model.
+- No perspective camera or player model. Targeting currently checks four horizontal directions and a small vertical band; it is not a full 3D camera raycast.
 - Performance has not been measured on a physical PS2. A 60 Hz loop target is not a verified 60 FPS result.
 
 ## Memory constraints and performance strategy
@@ -80,8 +82,9 @@ The PS2 has 32 MB of main RAM and 4 MB of embedded graphics memory. The current 
 6. [x] 36-slot inventory data model and nine-slot hotbar selection.
 7. [x] Visible hotbar/inventory UI, stack counts, slot cursor, and item swapping.
 8. [x] Deterministic cave pockets, ores, trees, and starter house generation.
-9. [ ] Perspective camera, player model, collision, and jumping.
-10. [ ] Directional block targeting and mining progression.
+9. [x] Jumping and basic gravity update.
+10. [x] Four-direction block targeting and targeted mining/placement.
+11. [ ] Perspective camera and player model.
 11. [ ] Survival health, hunger, hostile mobs, and combat.
 12. [ ] Larger villages, strongholds, and portal structures.
 13. [x] Bounded 3 × 3 chunk cache and world-coordinate movement.
