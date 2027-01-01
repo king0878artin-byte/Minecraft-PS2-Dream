@@ -13,7 +13,13 @@
 #define PAD_BUFFER_SIZE 256
 
 static unsigned char pad_buffer[PAD_BUFFER_SIZE] __attribute__((aligned(64)));
-static Chunk demo_chunk;
+static World game_world;
+
+static s32 floor_chunk(s32 value)
+{
+    if (value >= 0) return value / CHUNK_SIZE_X;
+    return -(((-value) + CHUNK_SIZE_X - 1) / CHUNK_SIZE_X);
+}
 
 int main(int argc, char *argv[])
 {
@@ -25,14 +31,13 @@ int main(int argc, char *argv[])
 
     (void)argc;
     (void)argv;
-
     init_scr();
     scr_clear();
     scr_printf("Minecraft PS2 - Dream Edition\n");
-    scr_printf("Caves, ores, trees, village and inventory HUD\n");
+    scr_printf("Bounded 3x3 chunk streaming enabled\n");
 
-    chunk_generate(&demo_chunk, 0, 0);
-    player_init(&player, &demo_chunk, 8, 8);
+    world_init(&game_world, 0, 0);
+    player_init(&player, &game_world, 8, 8);
 
     padInit(0);
     if (!padPortOpen(PAD_PORT, PAD_SLOT, pad_buffer)) {
@@ -54,46 +59,38 @@ int main(int argc, char *argv[])
             if (padRead(PAD_PORT, PAD_SLOT, &status) > 0) {
                 u16 pressed = (u16)(previous_buttons & (u16)~status.btns);
 
-                if (pressed & PAD_TRIANGLE) {
-                    inventory_open = !inventory_open;
-                }
+                if (pressed & PAD_TRIANGLE) inventory_open = !inventory_open;
 
                 if (inventory_open) {
                     if (pressed & PAD_LEFT) player_move_inventory_cursor(&player, -1, 0);
                     if (pressed & PAD_RIGHT) player_move_inventory_cursor(&player, 1, 0);
                     if (pressed & PAD_UP) player_move_inventory_cursor(&player, 0, -1);
                     if (pressed & PAD_DOWN) player_move_inventory_cursor(&player, 0, 1);
-                    if (pressed & PAD_CROSS) {
-                        player_swap_inventory_slots(
-                            &player,
-                            player.inventory_cursor,
-                            player.selected_hotbar
-                        );
-                    }
+                    if (pressed & PAD_CROSS)
+                        player_swap_inventory_slots(&player, player.inventory_cursor,
+                                                    player.selected_hotbar);
                 } else {
-                    if (!(status.btns & PAD_LEFT)) player_move(&player, &demo_chunk, -1, 0);
-                    else if (!(status.btns & PAD_RIGHT)) player_move(&player, &demo_chunk, 1, 0);
-                    else if (!(status.btns & PAD_UP)) player_move(&player, &demo_chunk, 0, -1);
-                    else if (!(status.btns & PAD_DOWN)) player_move(&player, &demo_chunk, 0, 1);
-
-                    if (pressed & PAD_L1) player_break_block(&player, &demo_chunk);
-                    if (pressed & PAD_R1) player_place_selected(&player, &demo_chunk, creative);
+                    if (pressed & PAD_LEFT) player_move(&player, &game_world, -1, 0);
+                    else if (pressed & PAD_RIGHT) player_move(&player, &game_world, 1, 0);
+                    else if (pressed & PAD_UP) player_move(&player, &game_world, 0, -1);
+                    else if (pressed & PAD_DOWN) player_move(&player, &game_world, 0, 1);
+                    if (pressed & PAD_L1) player_break_block(&player, &game_world);
+                    if (pressed & PAD_R1) player_place_selected(&player, &game_world, creative);
                 }
 
                 if (pressed & PAD_SELECT) creative = !creative;
                 if (pressed & PAD_L2) player_select_hotbar(&player, -1);
                 if (pressed & PAD_R2) player_select_hotbar(&player, 1);
-                if (pressed & PAD_START) player_reset_position(&player, &demo_chunk, 8, 8);
+                if (pressed & PAD_START) player_reset_position(&player, &game_world, 8, 8);
 
+                world_update_center(&game_world,
+                    floor_chunk(player.x), floor_chunk(player.z));
                 previous_buttons = status.btns;
             }
         }
 
-        voxel_renderer_draw(gs, &demo_chunk, &player, creative, inventory_open);
-
-        /* Aim for a 60 Hz update; actual speed still depends on the PS2 build. */
+        voxel_renderer_draw(gs, &game_world, &player, creative, inventory_open);
         DelayThread(16000);
     }
-
     return 0;
 }
