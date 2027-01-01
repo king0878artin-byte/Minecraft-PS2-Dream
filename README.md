@@ -123,3 +123,15 @@ Makefile         PS2SDK + gsKit build rules
 ## Assets and licensing
 
 All project code and assets should be original. Do not add Minecraft source code, textures, sounds, logos, or other proprietary Mojang assets. The game may use an original voxel visual style.
+
+
+## Player profiles and local join flow
+
+- The profile backend stores two fixed-length player names in `mc0:/DREAMPRF.DAT` on the first memory card.
+- The save file includes a version marker and checksum; invalid or incomplete data is rejected instead of being treated as a valid profile.
+- Player 1 is prompted for a name on first launch. Player 1 can press Start while controller 2 is connected to invite player 2. Player 2 is only added to the split-screen session after that join request.
+- Each controller owns its own name-entry state. D-pad selects a character, Cross appends it, Square deletes the last character, and Start confirms and saves the name.
+- In the inventory, the right stick moves the slot cursor and R3 activates the selected-slot swap. In normal gameplay, the right stick remains the camera control.
+- If the memory card cannot be initialized or written, the game continues for the current session, but the name will not survive a power cycle.
+
+**Important implementation note:** the profile file I/O and join/name-entry state are implemented in source, but the custom on-screen name-entry keyboard and mouse cursor are still pending. Until that renderer work is added, the current source state should be treated as an in-progress milestone, not a finished playable UI.
