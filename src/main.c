@@ -249,6 +249,113 @@ static void process_controller(
     }
 }
 
+static int run_map_manager(int pad_open[PAD_COUNT], int *creative_mode)
+{
+    int selected = -1, delete_confirm = 0, create_creative = 0, i;
+    u16 previous = 0xffff;
+
+    for (i = 0; i < MAP_STORAGE_WORLD_COUNT; ++i)
+        if (map_storage_world_exists(i)) { selected = i; break; }
+    if (selected < 0) {
+        if (!map_storage_create_world(0, "WORLD 01", 0)) return -1;
+        selected = 0;
+    }
+
+    for (;;) {
+        struct padButtonStatus status;
+        u16 pressed;
+        int state = padGetState(0, 0);
+
+        scr_clear();
+        scr_printf("MINECRAFT PS2 - DREAM EDITION\n");
+        scr_printf("WORLD SELECT  (MAX 10 WORLDS)\n\n");
+        for (i = 0; i < MAP_STORAGE_WORLD_COUNT; ++i) {
+            MapStorageInfo info;
+            if (map_storage_get_world_info(i, &info))
+                scr_printf("%c %02d. %-23s  %s\n",
+                    (i == selected) ? '>' : ' ', i + 1, info.name,
+                    info.creative ? "CREATIVE" : "SURVIVAL");
+            else
+                scr_printf("  %02d. -- EMPTY --\n", i + 1);
+        }
+        scr_printf("\nD-PAD: SELECT   CROSS/START: PLAY\n");
+        scr_printf("TRIANGLE: CREATE   SELECT: NEW MAP MODE (%s)\n",
+                   create_creative ? "CREATIVE" : "SURVIVAL");
+        scr_printf("SQUARE: DELETE SELECTED MAP\n");
+        if (delete_confirm)
+            scr_printf("\nDELETE THIS WORLD? CROSS=YES  CIRCLE=CANCEL\n");
+
+        if (!pad_open[0] ||
+            (state != PAD_STATE_STABLE && state != PAD_STATE_FINDCTP1)) {
+            DelayThread(16000);
+            continue;
+        }
+        if (padRead(0, 0, &status) == 0) {
+            DelayThread(16000);
+            continue;
+        }
+        pressed = (u16)(previous & (u16)~status.btns);
+        previous = status.btns;
+
+        if (delete_confirm) {
+            if (pressed & PAD_CIRCLE) delete_confirm = 0;
+            else if (pressed & PAD_CROSS) {
+                (void)map_storage_delete_world(selected);
+                delete_confirm = 0;
+                selected = -1;
+                for (i = 0; i < MAP_STORAGE_WORLD_COUNT; ++i)
+                    if (map_storage_world_exists(i)) { selected = i; break; }
+                if (selected < 0) {
+                    if (!map_storage_create_world(0, "WORLD 01", 0)) return -1;
+                    selected = 0;
+                }
+            }
+        } else {
+            if (pressed & PAD_UP) {
+                for (i = 1; i <= MAP_STORAGE_WORLD_COUNT; ++i) {
+                    int candidate = (selected - i + MAP_STORAGE_WORLD_COUNT) %
+                                    MAP_STORAGE_WORLD_COUNT;
+                    if (map_storage_world_exists(candidate)) {
+                        selected = candidate;
+                        break;
+                    }
+                }
+            }
+            if (pressed & PAD_DOWN) {
+                for (i = 1; i <= MAP_STORAGE_WORLD_COUNT; ++i) {
+                    int candidate = (selected + i) % MAP_STORAGE_WORLD_COUNT;
+                    if (map_storage_world_exists(candidate)) {
+                        selected = candidate;
+                        break;
+                    }
+                }
+            }
+            if (pressed & PAD_SELECT) create_creative = !create_creative;
+            if (pressed & PAD_TRIANGLE) {
+                int free_slot = -1;
+                char name[MAP_STORAGE_NAME_LENGTH + 1];
+                for (i = 0; i < MAP_STORAGE_WORLD_COUNT; ++i)
+                    if (!map_storage_world_exists(i)) { free_slot = i; break; }
+                if (free_slot >= 0) {
+                    snprintf(name, sizeof(name), "WORLD %02d", free_slot + 1);
+                    if (map_storage_create_world(free_slot, name, create_creative))
+                        selected = free_slot;
+                }
+            }
+            if ((pressed & PAD_SQUARE) && map_storage_world_exists(selected))
+                delete_confirm = 1;
+            if ((pressed & (PAD_CROSS | PAD_START)) &&
+                map_storage_select_world(selected)) {
+                MapStorageInfo info;
+                if (map_storage_get_world_info(selected, &info))
+                    *creative_mode = info.creative;
+                return selected;
+            }
+        }
+        DelayThread(16000);
+    }
+}
+
 int main(int argc, char *argv[])
 {
     GSGLOBAL *gs;
@@ -287,25 +394,6 @@ int main(int argc, char *argv[])
     strncpy(draft_names[1], profiles.names[1], PROFILE_NAME_LENGTH);
     name_editing[0] = profiles.names[0][0] == '\0';
 
-    if (map_storage_init()) {
-        if (!map_storage_world_exists(0))
-            (void)map_storage_create_world(0, "World 1", 0);
-        (void)map_storage_select_world(0);
-        {
-            MapStorageInfo info;
-            if (map_storage_get_world_info(0, &info))
-                creative[0] = creative[1] = info.creative;
-        }
-        scr_printf("USB world storage ready.\n");
-    } else {
-        scr_printf("USB storage unavailable; world changes are temporary.\\n");
-    }
-
-    world_init(&game_world, 0, 0);
-    player_init(&players[0], &game_world, 8, 8);
-    player_init(&players[1], &game_world, 12, 8);
-    scr_printf("Loaded map chunks from USB when available.\n");
-
     padInit(0);
     pad_open[0] = padPortOpen(0, 0, pad_buffers[0]);
     if (!pad_open[0] || !configure_controller_analog(0)) {
@@ -317,6 +405,18 @@ int main(int argc, char *argv[])
     if (pad_open[1] && !configure_controller_analog(1))
         pad_open[1] = 0;
     if (!pad_open[1]) scr_printf("Connect controller 2, then press Start to join.\n");
+
+    if (map_storage_init()) {
+        if (run_map_manager(pad_open, &creative[0]) < 0)
+            scr_printf("USB map manager failed; using a temporary world.\n");
+        creative[1] = creative[0];
+    } else {
+        scr_printf("USB storage unavailable; world changes are temporary.\n");
+    }
+
+    world_init(&game_world, 0, 0);
+    player_init(&players[0], &game_world, 8, 8);
+    player_init(&players[1], &game_world, 12, 8);
 
     gs = voxel_renderer_init();
     if (gs == 0) {
