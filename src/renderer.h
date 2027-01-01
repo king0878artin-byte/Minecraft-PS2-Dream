@@ -11,6 +11,7 @@ void voxel_renderer_draw(
     const World *world,
     const Player players[2],
     const int creative[2],
+    const int cheats_enabled[2],
     const int inventory_open[2],
     const int menu_open[2],
     const int settings_open[2],
