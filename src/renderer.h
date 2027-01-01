@@ -8,9 +8,10 @@ GSGLOBAL *voxel_renderer_init(void);
 void voxel_renderer_draw(
     GSGLOBAL *gs,
     const World *world,
-    const Player *player,
-    int creative,
-    int inventory_open
+    const Player players[2],
+    const int creative[2],
+    const int inventory_open[2],
+    int player_count
 );
 
 #endif
