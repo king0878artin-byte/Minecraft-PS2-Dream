@@ -9,7 +9,7 @@
 #include "player.h"
 #include "renderer.h"
 #include "profiles.h"
-#include "savegame.h"
+#include "map_storage.h"
 
 #define PAD_COUNT 2
 #define PAD_BUFFER_SIZE 256
@@ -178,7 +178,7 @@ static void process_controller(
                         *menu_cursor_x <= button_x + button_w &&
                         *menu_cursor_y >= panel_y + 96.0f &&
                         *menu_cursor_y <= panel_y + 118.0f) {
-                        savegame_save(world, players, creative_modes, joined[1] ? 2 : 1);
+                        map_storage_flush(world);
                     }
                 } else {
                     if (*menu_cursor_x >= button_x &&
@@ -279,18 +279,19 @@ int main(int argc, char *argv[])
     strncpy(draft_names[1], profiles.names[1], PROFILE_NAME_LENGTH);
     name_editing[0] = profiles.names[0][0] == '\0';
 
+    if (map_storage_init()) {
+        if (!map_storage_world_exists(0))
+            (void)map_storage_create_world(0, "World 1", 0);
+        (void)map_storage_select_world(0);
+        scr_printf("USB world storage ready.\\n");
+    } else {
+        scr_printf("USB storage unavailable; world changes are temporary.\\n");
+    }
+
     world_init(&game_world, 0, 0);
     player_init(&players[0], &game_world, 8, 8);
     player_init(&players[1], &game_world, 12, 8);
-    {
-        int saved_players = 1;
-        if (savegame_load(&game_world, players, creative, &saved_players)) {
-            if (saved_players > 1) joined[1] = 1;
-            scr_printf("Saved world loaded from memory card.\\n");
-        } else {
-            scr_printf("No valid saved world found; starting a new world.\\n");
-        }
-    }
+    scr_printf("Loaded map chunks from USB when available.\\n");
 
     padInit(0);
     pad_open[0] = padPortOpen(0, 0, pad_buffers[0]);
