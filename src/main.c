@@ -11,6 +11,7 @@
 #define PAD_PORT 0
 #define PAD_SLOT 0
 #define PAD_BUFFER_SIZE 256
+#define FRAME_DELTA_SECONDS 0.016f
 
 static unsigned char pad_buffer[PAD_BUFFER_SIZE] __attribute__((aligned(64)));
 static World game_world;
@@ -34,7 +35,7 @@ int main(int argc, char *argv[])
     init_scr();
     scr_clear();
     scr_printf("Minecraft PS2 - Dream Edition\n");
-    scr_printf("Bounded 3x3 chunk streaming enabled\n");
+    scr_printf("uLaunchELF compatible standard PS2 ELF target\n");
 
     world_init(&game_world, 0, 0);
     player_init(&player, &game_world, 8, 8);
@@ -74,6 +75,7 @@ int main(int argc, char *argv[])
                     else if (pressed & PAD_RIGHT) player_move(&player, &game_world, 1, 0);
                     else if (pressed & PAD_UP) player_move(&player, &game_world, 0, -1);
                     else if (pressed & PAD_DOWN) player_move(&player, &game_world, 0, 1);
+                    if (pressed & PAD_CIRCLE) player_jump(&player);
                     if (pressed & PAD_L1) player_break_block(&player, &game_world);
                     if (pressed & PAD_R1) player_place_selected(&player, &game_world, creative);
                 }
@@ -83,11 +85,13 @@ int main(int argc, char *argv[])
                 if (pressed & PAD_R2) player_select_hotbar(&player, 1);
                 if (pressed & PAD_START) player_reset_position(&player, &game_world, 8, 8);
 
-                world_update_center(&game_world,
-                    floor_chunk(player.x), floor_chunk(player.z));
                 previous_buttons = status.btns;
             }
         }
+
+        player_update_physics(&player, FRAME_DELTA_SECONDS);
+        world_update_center(&game_world,
+            floor_chunk(player.x), floor_chunk(player.z));
 
         voxel_renderer_draw(gs, &game_world, &player, creative, inventory_open);
         DelayThread(16000);
