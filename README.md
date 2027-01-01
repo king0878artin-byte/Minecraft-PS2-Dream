@@ -36,6 +36,9 @@ The active RAM window remains 5 × 5 chunks, but modified chunks are now written
 
 ## Controls
 
+**At the USB world-selection screen:** D-pad selects a world; Cross / Start loads it; Triangle creates a world; Select switches the mode for the next new world; Square starts delete confirmation; Cross confirms deletion and Circle cancels.
+
+
 - Left stick: move smoothly relative to the camera direction.
 - Right stick: turn the first-person camera and adjust pitch.
 - L1: mine the block in the crosshair, up to five blocks away.
@@ -74,11 +77,11 @@ The host logic tests cover world generation, streaming, inventory, camera moveme
 
 - The game expects uLaunchELF to have exposed the flash drive as `mass:` when the ELF starts. The code creates `mass:/DREAM/WORLDS/` and uses one file per modified chunk. If the drive is not mounted or writes are unsupported, world persistence is unavailable and the game reports a temporary session in its debug text.
 - FAT32 supports the selected path layout, but PS2 USB write support depends on the IOP mass-storage driver and the flash drive. Back up important USB files before testing.
-- The map metadata backend has ten numbered world slots and create/delete functions, but the graphical map manager is not wired into the startup flow yet. The current startup automatically selects slot 1 (`W00`).
+- The startup map manager lists ten numbered world slots. D-pad selects a saved world, Cross or Start loads it, Triangle creates a new Survival/Creative world, and Square opens a delete confirmation (Cross confirms, Circle cancels). New worlds receive default names such as `WORLD 01`.
 
 ## Current limitations
 
-- The world manager still needs its title-screen interface for creating, naming, selecting, and deleting the ten slots.
+- The map manager currently assigns default names; an on-screen world renaming keyboard is not implemented yet.
 - Chunk regeneration happens synchronously when crossing a chunk boundary and may cause a frame-time spike.
 - Cave pockets and ores are generated, but there is no tunnel navigation or mining tool system.
 - Starter houses are simple procedural structures, not a complete village simulation.
@@ -129,7 +132,7 @@ src/mesh.h       Visible-face interface
 src/mesh.c       Cached face-mask rendering, view filtering, and wall-occlusion tests
 src/player.h     Player, 36-slot inventory, and hotbar definitions
 src/player.c     First-person movement, camera rays, inventory stacks, and block editing
-src/map_storage.c  FAT32 USB map metadata and per-chunk save/load
+src/map_storage.c  FAT32 USB world catalog and per-chunk save/load
 src/renderer.h   gsKit renderer interface
 src/renderer.c   Perspective first-person renderer, split-screen viewports, and per-player HUD
 Makefile         PS2SDK + gsKit build rules
