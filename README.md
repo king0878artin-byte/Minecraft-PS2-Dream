@@ -4,7 +4,7 @@ An original voxel sandbox project targeting real PlayStation 2 hardware. This is
 
 ## Current implementation
 
-**Milestone 7 – Bounded 3 × 3 chunk streaming**
+**Milestone 8 – Neighbor-aware chunk meshing**
 
 - PS2SDK homebrew project and ELF build target.
 - DualShock 2 polling through `libpad`.
@@ -20,9 +20,10 @@ An original voxel sandbox project targeting real PlayStation 2 hardware. This is
 - Returning to spawn with Start preserves the inventory.
 - Player coordinates are world coordinates; crossing chunk borders updates a reusable nine-chunk cache.
 - Nearby chunks are rendered together; chunks outside the active 3 × 3 area are released and regenerated deterministically when needed.
+- Mesh generation checks neighboring loaded chunks, so solid blocks on chunk edges no longer emit internal faces.
 - Negative world coordinates use floor-based chunk mapping.
 
-The active world is a bounded 3 × 3 chunk window, not an infinitely stored world. The camera and interaction are still grid/isometric, and block breaking targets the top block in the player's current column. Chunk-edge faces currently treat unloaded/out-of-chunk neighbors as air, so seams may be visible. This is a foundation, not yet a full Minecraft-equivalent feature set.
+The active world is a bounded 3 × 3 chunk window, not an infinitely stored world. The camera and interaction are still grid/isometric, and block breaking targets the top block in the player's current column. Unloaded neighbors at the outer edge of the 3 × 3 cache are still treated as air; persistent edits and background chunk generation are not implemented. This is a foundation, not yet a full Minecraft-equivalent feature set.
 
 ## Controls
 
@@ -84,10 +85,10 @@ The PS2 has 32 MB of main RAM and 4 MB of embedded graphics memory. The current 
 11. [ ] Survival health, hunger, hostile mobs, and combat.
 12. [ ] Larger villages, strongholds, and portal structures.
 13. [x] Bounded 3 × 3 chunk cache and world-coordinate movement.
-14. [ ] Neighbor-aware mesh culling, asynchronous/gradual chunk generation, and seam-free boundaries.
-15. [ ] Save/load system.
-16. [ ] Nether/End-style dimensions and additional systems.
-17. [ ] Performance profiling and testing on real PS2 hardware.
+14. [x] Neighbor-aware mesh culling across loaded chunk boundaries.\n15. [ ] Gradual chunk generation and outer-cache boundary handling.
+16. [ ] Save/load system.
+17. [ ] Nether/End-style dimensions and additional systems.
+18. [ ] Performance profiling and testing on real PS2 hardware.
 
 ## Project layout
 
