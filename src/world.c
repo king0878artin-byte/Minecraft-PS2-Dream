@@ -34,6 +34,13 @@ static s32 floor_div_chunk(s32 value)
     return -(((-value) + CHUNK_SIZE_X - 1) / CHUNK_SIZE_X);
 }
 
+
+static const s8 face_offsets[6][3] = {
+    { 0,  1,  0}, { 0, -1,  0},
+    { 1,  0,  0}, {-1,  0,  0},
+    { 0,  0,  1}, { 0,  0, -1}
+};
+
 static int local_coord(s32 value)
 {
     s32 result = value % CHUNK_SIZE_X;
@@ -193,6 +200,80 @@ const Chunk *world_find_chunk_const(const World *world, s32 chunk_x, s32 chunk_z
     return 0;
 }
 
+
+static void rebuild_one_face_mask(World *world, s32 world_x, int y, s32 world_z)
+{
+    s32 cx, cz;
+    Chunk *chunk;
+    int x, z, direction;
+    u8 block, mask = 0;
+
+    if (y < 0 || y >= CHUNK_SIZE_Y) return;
+
+    cx = floor_div_chunk(world_x);
+    cz = floor_div_chunk(world_z);
+    chunk = world_find_chunk(world, cx, cz);
+    if (chunk == 0) return;
+
+    x = local_coord(world_x);
+    z = local_coord(world_z);
+    block = chunk_get_block(chunk, x, y, z);
+    if (block == BLOCK_AIR) {
+        chunk->visible_faces[block_index(x, y, z)] = 0;
+        return;
+    }
+
+    for (direction = 0; direction < 6; ++direction) {
+        s32 nx = world_x + face_offsets[direction][0];
+        s32 nz = world_z + face_offsets[direction][2];
+        int ny = y + face_offsets[direction][1];
+        if (world_get_block(world, nx, ny, nz) == BLOCK_AIR)
+            mask |= (u8)(1U << direction);
+    }
+    chunk->visible_faces[block_index(x, y, z)] = mask;
+}
+
+static void rebuild_all_face_masks(World *world)
+{
+    int i, x, y, z, direction;
+    for (i = 0; i < WORLD_CACHE_COUNT; ++i) {
+        Chunk *chunk = &world->chunks[i];
+        for (y = 0; y < CHUNK_SIZE_Y; ++y) {
+            for (z = 0; z < CHUNK_SIZE_Z; ++z) {
+                for (x = 0; x < CHUNK_SIZE_X; ++x) {
+                    u8 block = chunk_get_block(chunk, x, y, z);
+                    u8 mask = 0;
+                    s32 wx = chunk->chunk_x * CHUNK_SIZE_X + x;
+                    s32 wz = chunk->chunk_z * CHUNK_SIZE_Z + z;
+                    if (block != BLOCK_AIR) {
+                        for (direction = 0; direction < 6; ++direction) {
+                            s32 nx = wx + face_offsets[direction][0];
+                            s32 nz = wz + face_offsets[direction][2];
+                            int ny = y + face_offsets[direction][1];
+                            if (world_get_block(world, nx, ny, nz) == BLOCK_AIR)
+                                mask |= (u8)(1U << direction);
+                        }
+                    }
+                    chunk->visible_faces[block_index(x, y, z)] = mask;
+                }
+            }
+        }
+    }
+}
+
+static void rebuild_near_face_masks(
+    World *world, s32 world_x, int y, s32 world_z)
+{
+    int direction;
+    rebuild_one_face_mask(world, world_x, y, world_z);
+    for (direction = 0; direction < 6; ++direction) {
+        rebuild_one_face_mask(world,
+            world_x + face_offsets[direction][0],
+            y + face_offsets[direction][1],
+            world_z + face_offsets[direction][2]);
+    }
+}
+
 int world_update_center(World *world, s32 center_x, s32 center_z)
 {
     u8 used[WORLD_CACHE_COUNT] = {0};
@@ -231,6 +312,7 @@ int world_update_center(World *world, s32 center_x, s32 center_z)
     world->center_chunk_x = center_x;
     world->center_chunk_z = center_z;
     world->initialized = 1;
+    if (changed > 0) rebuild_all_face_masks(world);
     return changed;
 }
 
@@ -262,8 +344,11 @@ int world_set_block(World *world, s32 world_x, int y, s32 world_z, u8 block)
     s32 cx = floor_div_chunk(world_x);
     s32 cz = floor_div_chunk(world_z);
     Chunk *chunk = world_find_chunk(world, cx, cz);
-    if (chunk == 0) return 0;
-    return chunk_set_block(chunk, local_coord(world_x), y, local_coord(world_z), block);
+    if (chunk == 0 || y < 0 || y >= CHUNK_SIZE_Y) return 0;
+    if (!chunk_set_block(chunk, local_coord(world_x), y, local_coord(world_z), block))
+        return 0;
+    rebuild_near_face_masks(world, world_x, y, world_z);
+    return 1;
 }
 
 int world_find_top_block(const World *world, s32 world_x, s32 world_z)
