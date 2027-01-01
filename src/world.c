@@ -109,15 +109,16 @@ static void generate_village_house(Chunk *chunk, int start_x, int start_z)
     for (z = start_z; z < start_z + 5; ++z) {
         for (x = start_x; x < start_x + 5; ++x) {
             int top = chunk_find_top_block(chunk, x, z);
-            for (y = top + 1; y < CHUNK_SIZE_Y; ++y) {
+            (void)top;
+            for (y = 1; y < CHUNK_SIZE_Y; ++y) {
                 chunk_set_block(chunk, x, y, z, BLOCK_AIR);
             }
-            for (y = 1; y < base_y; ++y) {
-                if (chunk_get_block(chunk, x, y, z) == BLOCK_AIR) {
-                    chunk_set_block(chunk, x, y, z, BLOCK_DIRT);
-                }
+            for (y = 1; y < base_y - 2; ++y) {
+                chunk_set_block(chunk, x, y, z, BLOCK_STONE);
             }
-            chunk_set_block(chunk, x, base_y, z, BLOCK_DIRT);
+            for (y = base_y - 2; y <= base_y; ++y) {
+                chunk_set_block(chunk, x, y, z, BLOCK_DIRT);
+            }
         }
     }
 
