@@ -165,16 +165,30 @@ GSGLOBAL *voxel_renderer_init(void)
 void voxel_renderer_draw(
     GSGLOBAL *gs,
     const Chunk *chunk,
-    int pan_x,
-    int pan_y)
+    int player_x,
+    int player_z,
+    int player_ground_y)
 {
     RenderContext ctx;
+    float marker_x = (float)player_x + 0.5f;
+    float marker_z = (float)player_z + 0.5f;
+    float marker_y = (float)player_ground_y + 1.04f;
+    u64 marker_color = GS_SETREG_RGBAQ(245, 220, 70, 0x80, 0);
+
     ctx.gs = gs;
-    ctx.center_x = (float)gs->Width * 0.5f + (float)pan_x;
-    ctx.center_y = (float)gs->Height * 0.52f + (float)pan_y;
+    ctx.center_x = (float)gs->Width * 0.5f;
+    ctx.center_y = (float)gs->Height * 0.52f;
 
     gsKit_clear(gs, GS_SETREG_RGBAQ(92, 150, 205, 0x80, 0));
     chunk_build_visible_faces(chunk, render_visible_face, &ctx);
+
+    /* A bright diamond on the terrain marks the player's current cell. */
+    draw_quad(&ctx,
+        marker_x,          marker_y, marker_z - 0.30f,
+        marker_x + 0.30f,  marker_y, marker_z,
+        marker_x,          marker_y, marker_z + 0.30f,
+        marker_x - 0.30f,  marker_y, marker_z,
+        0x7fff, marker_color);
 
     gsKit_queue_exec(gs);
     gsKit_sync_flip(gs);
